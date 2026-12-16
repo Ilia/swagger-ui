@@ -54,6 +54,7 @@ A bug fix starts with a test that fails without it.
    */
   ```
 
+- No semicolons, double quotes. ESLint and Prettier enforce both.
 - New components are functions with a TypeScript props type, not PropTypes.
 - Get components with `getComponent("Name")`, not `import`, so plugins can replace them.
 - State is Immutable.js. `.toJS()` is expensive; avoid it in render and selectors.
