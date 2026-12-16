@@ -1,0 +1,6 @@
+swagger: "2.0"
+openapi: 3.0.3
+info:
+  title: Both version fields
+  version: 1.0.0
+paths: {}
