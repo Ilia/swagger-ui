@@ -16,7 +16,7 @@ plus the fixes that came later. When a feature touches a file that isn't listed,
 | parent's `components/version-pragma-filter.jsx` | supported-versions text no longer says "3.x.y" (#10721 changed the oas31 copy) | message lists the wrong versions |
 | `src/core/plugins/json-schema-unified/` `dialects.ts`, `versions.ts`, `schemas.ts` | `dialects.ts`: add an `oas3Y` dialect (its `default$schema` dialect id and any keyword differences from its parent); `versions.ts#UNIFIED_DIALECTS`: map the new version to it (newest first), which is where the `Model`/`Models` wrappers choose a dialect; `schemas.ts#SCHEMAS_PATHS`: where the version keeps its named schemas | with `unifiedJSONSchemaEnabled`, 3.Y schemas fall back to the parent's classic view instead of the unified one; without the `SCHEMAS_PATHS` entry the unified Schemas section throws |
 | `README.md` | row in the Compatibility table (`TBD` release date until the release) | users can't tell the version is supported |
-| `CLAUDE.md` | plugin list and "OpenAPI Specification Compatibility" | AI assistants work from stale facts |
+| `CLAUDE.md` | supported versions in the first paragraph | AI assistants work from stale facts |
 
 On `main` today, `src/core/index.js` imports `OpenAPI31Plugin from "./plugins/oas3"` (the 3.0
 plugin) and has no `OpenAPI32` entry, and `resolve` doesn't list the 3.2 strategy. Don't copy
