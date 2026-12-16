@@ -24,8 +24,7 @@ and open work on the skills. Checked against `main` at `ee02195f` on 2026-10-22.
    (`src/core/plugins/oas32/index.js`); it came with OAS 3.1.
 6. **OAS 3.2 parity copies can drift.** `test/e2e-playwright/features/plugins/oas32/oas32-schema-expansion.spec.ts`
    mirrors the oas31 spec; check that it has the oas31 "re-expand a collapsed nested property" test.
-7. **`CLAUDE.md` is stale on versions**: "OpenAPI Specification Compatibility" says support goes up
-   to 3.1.x and v5.31.0, and the plugin count and file counts are out of date.
+7. Fixed: `CLAUDE.md` was stale on versions, plugin count and file counts.
 8. **`dependentRequired` names without a `properties` entry are not rendered.** The
    json-schema-2020-12 renderer shows "Required when defined" only on declared properties
    (`components/keywords/Properties/Properties.jsx` calls `fn.getDependentRequired` per entry of

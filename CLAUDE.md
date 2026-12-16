@@ -1,7 +1,7 @@
 # CLAUDE.md - Swagger UI Codebase Guide
 
-> **Last Updated:** 2026-02-24
-> **Version:** 5.32.0 (in development)
+> **Last Updated:** 2026-12-17
+> **Version:** 5.36.0
 > **Purpose:** Comprehensive guide for AI assistants working with the Swagger UI codebase
 
 ---
@@ -51,8 +51,7 @@ This repository publishes **three different npm packages**:
 
 ### OpenAPI Specification Compatibility
 
-- **Current Support:** OpenAPI 2.0, 3.0.x, 3.1.x
-- **Latest Version:** v5.31.0 (supports up to OpenAPI 3.1.2)
+- **Current Support:** OpenAPI 2.0, 3.0.x, 3.1.x, 3.2.x
 
 ### License
 
@@ -69,26 +68,26 @@ Apache 2.0 - See LICENSE and NOTICE files for details.
 - Redux 5.0.1 - State management
 - Redux Immutable 4.0.0 - Immutable state
 - Immutable.js 3.x - Immutable data structures
-- React Redux 9.2.0 - React-Redux bindings
+- React Redux 9.3.x - React-Redux bindings
 
 **API & Schema Processing:**
-- swagger-client 3.36.0 - OpenAPI client
-- js-yaml 4.1.1 - YAML parsing
+- swagger-client 3.39.x - OpenAPI client
+- js-yaml 4.3.2 - YAML parsing
 - remarkable 2.0.1 - Markdown rendering
 
 **Security:**
-- DOMPurify 3.2.6 - HTML sanitization (CRITICAL for XSS prevention)
+- DOMPurify 3.4.x - HTML sanitization (CRITICAL for XSS prevention)
 - serialize-error 8.1.0 - Error serialization
 
 **Build Tools:**
 - Webpack 5.97.1 - Module bundling
-- Babel 7.26.x - JavaScript transpilation
+- Babel 7.29.x - JavaScript transpilation
 - sass-embedded 1.86.0 - SCSS compilation
 - Tailwind CSS 4.x (`@tailwindcss/postcss`) - utility classes for new UI code
 - PostCSS - CSS processing
 
 **Testing:**
-- Jest 29.7.0 - Unit testing
+- Jest 30.4.2 - Unit testing
 - Playwright 1.63.0 - E2E testing
 - Enzyme 3.11.0 - React component testing
 
@@ -109,7 +108,8 @@ Swagger UI uses a **sophisticated plugin system** powered by Redux. The core sys
 - Action/selector binding
 - Configuration management
 
-**27 Core Plugins** (in `src/core/plugins/`):
+**Core Plugins** (in `src/core/plugins/`):
+- `accessibility` - Skip-to-operations link
 - `auth` - Authentication handling
 - `configs` - Configuration management
 - `deep-linking` - URL-based navigation
@@ -120,6 +120,7 @@ Swagger UI uses a **sophisticated plugin system** powered by Redux. The core sys
 - `json-schema-2020-12` - JSON Schema 2020-12 support
 - `json-schema-2020-12-samples` - Sample generation
 - `json-schema-document` - Standalone JSON Schema documents (2020-12): detection, `JSONSchemaDocument`
+- `json-schema-unified` - Opt-in unified schema view for every OpenAPI version
 - `json-schema-5` - JSON Schema Draft 5 support
 - `json-schema-5-samples` - Sample generation for Draft 5
 - `layout` - Layout system
@@ -147,7 +148,6 @@ Swagger UI uses a **sophisticated plugin system** powered by Redux. The core sys
 - **Node.js:** >=26.13 (Node 26.x recommended, as defined in `.nvmrc`)
 - **npm:** >=11.20.0
 - **Git:** Any version
-- **JDK 7+:** Required for Nightwatch.js integration tests
 
 ### Installation Steps
 
@@ -159,8 +159,8 @@ cd swagger-ui
 # Install dependencies
 npm install
 
-# Initialize Husky (optional, for git hooks)
-npx husky init
+# Install the git hooks (optional). Not `npx husky init`: it overwrites .husky/pre-commit
+npx husky
 
 # Start development server
 npm run dev
@@ -277,7 +277,6 @@ npm run test:unit
 ```
 
 **Key Features:**
-- 37 unit test files
 - Tests for core plugins, components, system
 - XSS security tests
 - Silent mode enabled by default (set to `false` for console output)
@@ -320,7 +319,6 @@ npm run e2e -- test/e2e-playwright/features/deep-linking.spec.ts
 **Structure:**
 - `test/e2e-playwright/{a11y,bugs,features,security}/` - Test specs (`*.spec.ts`)
 - `test/e2e-playwright/static/` - Test fixtures and documents (served at `/` by `webpack/dev-e2e.js`)
-- `test/e2e-playwright/fixtures/` - Other fixtures
 - `test/e2e-playwright/support/` - Shared `test` fixture, helpers and the OAuth2 test server (port 3231, started by global setup)
 - `test/e2e-playwright/tsconfig.json` - strict TypeScript config for specs and `playwright.config.ts`
 
@@ -459,7 +457,7 @@ insertPragma: true       # Insert @prettier pragma
 - Use utilities with the `sui:` prefix (`sui:flex`, `sui:dark:bg-black`); `dark:` targets `.dark-mode`
 - Class names must be static strings (or values of a static map) - the scanner never sees built names like `` `sui:text-${color}` ``
 - Entry: `src/style/tailwind.css`, compiled into `swagger-ui.css`; no preflight, all layers and variables namespaced
-- Don't edit the isolation setup without reading the `ui-shell` spec; `npm run test:artifact` (`test/build-artifacts/tailwind-isolation.ts`) enforces it
+- Don't edit the isolation setup without reading the `ui-shell` spec (`src/core/components/SPEC.md`); `npm run test:artifact` (`test/build-artifacts/tailwind-isolation.ts`) enforces it
 - Existing SCSS stays; don't migrate it as a drive-by
 
 **Tests:**
@@ -638,9 +636,9 @@ src/core/plugins/oas32/
 
 ### Preset System
 
-**Base Preset:** `src/core/presets/base.js`
+**Base Preset:** `src/core/presets/base/index.js`
 
-**Standalone Preset:** `src/standalone/presets/standalone.js`
+**Standalone Preset:** `src/standalone/presets/standalone/index.js`
 
 Presets are collections of plugins bundled together for specific use cases.
 
@@ -654,8 +652,8 @@ Presets are collections of plugins bundled together for specific use cases.
 src/
 ├── core/
 │   ├── system.js                 # Plugin system & Redux store
-│   ├── components/               # 59 React components
-│   ├── plugins/                  # 27 core plugins
+│   ├── components/               # React components
+│   ├── plugins/                  # Core plugins
 │   ├── presets/                  # Preset configurations
 │   ├── utils/                    # Utility functions
 │   └── config/                   # Configuration system
@@ -727,7 +725,7 @@ docs/
 
 ```
 test/
-├── unit/                        # Jest unit tests (37 files)
+├── unit/                        # Jest unit tests
 │   ├── setup.js                # Test environment setup
 │   └── jest-shim.js           # Polyfills
 ├── e2e-playwright/              # Playwright E2E tests (*.spec.ts)
@@ -771,7 +769,7 @@ dist/                            # Build output (generated)
    - Use double quotes
    - No semicolons
    - Add `@prettier` pragma to new files
-   - Use `.jsx` extension for React components
+   - Use `.tsx` extension for new React components
 
 3. **Run linters:**
    ```bash
@@ -804,7 +802,7 @@ dist/                            # Build output (generated)
 1. Create directory in `src/core/plugins/[plugin-name]/`
 2. Create `index.ts` with plugin structure (TypeScript — required for all new files)
 3. Add actions, reducers, selectors as needed
-4. Register plugin in preset (e.g., `src/core/presets/base.js`)
+4. Register plugin in preset (e.g., `src/core/presets/base/index.js`)
 5. Add tests in `test/unit/core/plugins/[plugin-name]/`
 6. Document the plugin
 
@@ -916,7 +914,7 @@ dist/                            # Build output (generated)
 4. **Don't skip the @prettier pragma** - required for formatting
 5. **Don't put React in `.ts` files** - use `.tsx` for JSX
 6. **Don't commit files in `dev-helpers/`** (except core files)
-7. **Don't commit build artifacts** (`dist/` is gitignored)
+7. **Don't commit build artifacts** - `dist/` is tracked, and only release commits update it
 8. **Don't skip tests** - they run in CI
 9. **Don't bypass ESLint** - pre-commit hook enforces
 10. **Don't use `console.log`** - only `console.warn` and `console.error`
