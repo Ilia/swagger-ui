@@ -14,7 +14,7 @@ SwaggerUI includes a development server that provides hot module reloading and u
 1. `git clone https://github.com/swagger-api/swagger-ui.git`
 2. `cd swagger-ui`
 3. `npm install`
-4. `npx husky init` (optional)
+4. `npx husky` (optional, installs the git hooks)
 5. `npm run dev`
 6. Wait a bit
 7. Open http://localhost:3200/
