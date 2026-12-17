@@ -14,3 +14,7 @@ body {
     margin: 0;
     background: #fafafa;
 }
+
+body:has(> #swagger-ui.dark-mode) {
+    background: #1c2022;
+}
