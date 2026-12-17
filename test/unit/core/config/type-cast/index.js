@@ -105,4 +105,21 @@ describe("typeCast", () => {
 
     expect(typeCast(config)).toStrictEqual(expectedConfig)
   })
+
+  describe("theme.defaultMode", () => {
+    it.each(["system", "light", "dark"])("should keep `%s`", (defaultMode) => {
+      expect(typeCast({ theme: { defaultMode } })).toStrictEqual({
+        theme: { defaultMode },
+      })
+    })
+
+    it.each(["blue", "", "DARK", 1, null, true])(
+      "should fall back to `system` for the unknown value %p",
+      (defaultMode) => {
+        expect(typeCast({ theme: { defaultMode } })).toStrictEqual({
+          theme: { defaultMode: "system" },
+        })
+      }
+    )
+  })
 })

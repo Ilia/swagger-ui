@@ -246,6 +246,18 @@ Parameter name | Docker variable | Description
         </td>
     </tr>
     <tr>
+        <td><a name="user-content-theme.defaultmode"></a><code>theme.defaultMode</code>
+        </td>
+        <td><code>THEME_DEFAULT_MODE</code></td>
+        <td><code>String=["system"*, "light", "dark"]</code>. Colour mode the
+            standalone layout starts in. <code>system</code> follows the
+            operating system's light or dark setting, <code>light</code> and
+            <code>dark</code> ignore it. Any other value falls back to
+            <code>system</code>. The toggle in the top bar can still change the
+            mode afterwards.
+        </td>
+    </tr>
+    <tr>
         <td>
             <a name="user-content-tryitoutenabled"></a><code>tryItOutEnabled</code>
         </td>

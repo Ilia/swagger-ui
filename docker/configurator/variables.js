@@ -63,6 +63,10 @@ const standardVariables = {
     type: "string",
     name: "filter"
   },
+  THEME_DEFAULT_MODE: {
+    type: "string",
+    name: "theme.defaultMode"
+  },
   MAX_DISPLAYED_TAGS: {
     type: "number",
     name: "maxDisplayedTags"

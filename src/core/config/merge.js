@@ -39,6 +39,15 @@ const merge = (target, ...sources) => {
       delete sourceWithoutExceptions.urls.primaryName
     }
 
+    // Docker writes `"theme.defaultMode"` as one flat key; the query string and objects nest it.
+    if (Object.hasOwn(sourceWithoutExceptions, "theme.defaultMode")) {
+      sourceWithoutExceptions.theme = {
+        ...sourceWithoutExceptions.theme,
+        defaultMode: sourceWithoutExceptions["theme.defaultMode"],
+      }
+      delete sourceWithoutExceptions["theme.defaultMode"]
+    }
+
     sourcesWithoutExceptions.push(sourceWithoutExceptions)
   }
 
