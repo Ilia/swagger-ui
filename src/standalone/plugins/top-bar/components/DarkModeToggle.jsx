@@ -16,7 +16,9 @@ class DarkModeToggle extends Component {
   }
 
   componentDidMount() {
-    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    if (document.documentElement.classList.contains("dark-mode")) {
+      this.setState({ isDarkMode: true })
+    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
       document.documentElement.classList.add("dark-mode")
       this.setState({ isDarkMode: true })
     }

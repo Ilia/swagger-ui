@@ -84,6 +84,9 @@ const defaultOptions = Object.freeze({
     activated: true,
     theme: "agate",
   },
+  theme: {
+    defaultMode: "light",
+  },
   operationsSorter: null,
   tagsSorter: null,
   onComplete: null,

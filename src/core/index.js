@@ -35,6 +35,7 @@ import SyntaxHighlightingPlugin from "core/plugins/syntax-highlighting"
 import VersionsPlugin from "core/plugins/versions"
 import SafeRenderPlugin from "./plugins/safe-render"
 
+import { applyDefaultMode } from "./utils/theme"
 import {
   defaultOptions,
   optionsFromQuery,
@@ -66,6 +67,7 @@ function SwaggerUI(userOptions) {
 
   const persistConfigs = (options) => {
     unboundSystem.setConfigs(options)
+    applyDefaultMode(options.theme)
     system.configsActions.loaded()
   }
   const updateSpec = (options) => {

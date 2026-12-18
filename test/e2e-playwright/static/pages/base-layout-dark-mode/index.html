@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Swagger UI</title>
+  <link rel="stylesheet" type="text/css" href="/swagger-ui.css" >
+</head>
+
+<body>
+
+<div id="swagger-ui"></div>
+
+<script src="/swagger-ui-bundle.js" charset="UTF-8"> </script>
+<script>
+  window.onload = function() {
+    window.ui = window["swagger-ui-bundle"]({
+      url: "/documents/features/info-openAPI30.yaml",
+      dom_id: "#swagger-ui",
+      layout: "BaseLayout",
+      theme: { defaultMode: new URLSearchParams(location.search).get("mode") || "light" },
+    })
+  }
+</script>
+</body>
+</html>

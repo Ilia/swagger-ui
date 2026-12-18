@@ -31,7 +31,7 @@ The preset contains:
 
 ## Contracts
 
-- **Dark mode is driven only from here.** The toggle sets `html.dark-mode` from
-  `prefers-color-scheme` or a click. The dark-mode styles ship in the core CSS
-  (`src/style/_dark-mode.scss`, outside the `.swagger-ui` scope), so embedders who don't use
-  this preset get dark mode only if they set that class themselves.
+- **The toggle is only here; the initial mode is not.** Core applies `theme.defaultMode`
+  (`src/core/utils/theme.ts`) to `html.dark-mode` for every layout. The toggle reads that class on
+  mount, follows `prefers-color-scheme` otherwise, and flips the class on click. The dark-mode
+  styles ship in the core CSS (`src/style/_dark-mode.scss`, outside the `.swagger-ui` scope).
