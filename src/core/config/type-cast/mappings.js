@@ -14,6 +14,7 @@ import objectTypeCaster from "./type-casters/object"
 import sorterTypeCaster from "./type-casters/sorter"
 import stringTypeCaster from "./type-casters/string"
 import syntaxHighlightTypeCaster from "./type-casters/syntax-highlight"
+import themeModeTypeCaster from "./type-casters/theme-mode"
 import undefinedStringTypeCaster from "./type-casters/undefined-string"
 import defaultOptions from "../defaults"
 
@@ -120,6 +121,11 @@ const mappings = {
   "syntaxHighlight.theme": { typeCaster: stringTypeCaster },
   tagsSorter: {
     typeCaster: sorterTypeCaster,
+  },
+  theme: { typeCaster: objectTypeCaster, defaultValue: defaultOptions.theme },
+  "theme.defaultMode": {
+    typeCaster: themeModeTypeCaster,
+    defaultValue: defaultOptions.theme.defaultMode,
   },
   tryItOutEnabled: {
     typeCaster: booleanTypeCaster,

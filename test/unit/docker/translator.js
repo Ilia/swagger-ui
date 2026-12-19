@@ -181,6 +181,14 @@ describe("docker: env translator", function() {
       ).trim())
     })
 
+    it("should translate THEME_DEFAULT_MODE to the `theme.defaultMode` option", function () {
+      const input = {
+        THEME_DEFAULT_MODE: "dark",
+      }
+
+      expect(translator(input)).toEqual(`"theme.defaultMode": "dark",`)
+    })
+
     it("should disregard a legacy variable in favor of a regular one", function () {
       const input = {
         // Order is important to this test... legacy vars should be

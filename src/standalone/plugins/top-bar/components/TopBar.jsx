@@ -113,7 +113,7 @@ class TopBar extends React.Component {
     const Button = getComponent("Button")
     const Link = getComponent("Link")
     const Logo = getComponent("Logo")
-    const DarkModeToggle = getComponent("DarkModeToggle")
+    const DarkModeToggle = getComponent("DarkModeToggle", true)
 
     let isLoading = specSelectors.loadingStatus() === "loading"
     let isFailed = specSelectors.loadingStatus() === "failed"
