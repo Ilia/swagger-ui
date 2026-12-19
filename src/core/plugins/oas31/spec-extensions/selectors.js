@@ -4,6 +4,7 @@
 import { List, Map } from "immutable"
 import { createSelector } from "reselect"
 
+import { immutableToJS } from "core/utils"
 import { safeBuildUrl } from "core/utils/url"
 import { isOAS31 as isOAS31Fn } from "../fn"
 
@@ -189,7 +190,8 @@ export const selectSchemas = createSelector(
     return Object.entries(rawSchemas.toJS()).reduce(
       (acc, [schemaName, rawSchema]) => {
         const resolvedSchema = resolvedSchemas.get(schemaName)
-        acc[schemaName] = resolvedSchema?.toJS() || rawSchema
+        // a resolved boolean schema (`false` included) has no `toJS`
+        acc[schemaName] = immutableToJS(resolvedSchema) ?? rawSchema
         return acc
       },
       {}
