@@ -130,6 +130,10 @@ html.dark-mode {
       }
     }
 
+    .version-pragma code {
+      background: $neutral-85;
+    }
+
     // ------ INPUT / TEXTAREA / SELECT ------
 
     input {
