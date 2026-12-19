@@ -141,7 +141,7 @@ html.dark-mode {
       border-color: $neutral-40;
       color: $neutral-10;
 
-      &:focus:not(.download-url-input) {
+      &:focus:not(.download-url-input):not([type="checkbox"]) {
         border-color: $link !important;
         box-shadow: none;
         outline: none;
@@ -171,7 +171,6 @@ html.dark-mode {
       color: $neutral-10;
       border-color: $neutral-40;
       box-shadow: none;
-      outline: none;
 
       &[multiple] {
         background: $neutral-98;
@@ -179,6 +178,35 @@ html.dark-mode {
 
       &:focus {
         border-color: $link;
+      }
+    }
+
+    // Keyboard focus. Clicks leave no ring: `.opblock-summary-control`,
+    // `.models-control` and `.model-box-control` get `outline: auto` on `:focus`.
+    .opblock-summary-control,
+    .models-control,
+    .model-box-control,
+    select,
+    input[type="checkbox"] {
+      &:focus:not(:focus-visible) {
+        outline: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $link;
+        outline-offset: 2px;
+      }
+    }
+
+    // A deprecated operation is drawn at 60% opacity, which takes $link below 3:1.
+    .opblock-deprecated {
+      .opblock-summary-control,
+      .model-box-control,
+      select,
+      input[type="checkbox"] {
+        &:focus-visible {
+          outline-color: $neutral-10;
+        }
       }
     }
 
@@ -437,12 +465,6 @@ html.dark-mode {
             border-bottom: none;
             border-color: list.nth($colors, 2);
 
-            &-control {
-              &:focus {
-                outline: none;
-              }
-            }
-
             &-method {
               background: list.nth($colors, 4);
               color: $neutral-100;
@@ -640,10 +662,6 @@ html.dark-mode {
       }
 
       &-control {
-        &:focus {
-          outline: none;
-        }
-
         &:not(.prop) {
           color: $neutral-20;
         }
@@ -771,10 +789,6 @@ html.dark-mode {
       }
 
       .models-control {
-        &:focus {
-          outline: none;
-        }
-
         svg {
           color: $neutral-40;
         }
