@@ -46,6 +46,7 @@ const SwaggerUI = ({
   persistAuthorization = config.defaults.persistAuthorization,
   oauth2RedirectUrl = config.defaults.oauth2RedirectUrl,
   onComplete = null,
+  theme = config.defaults.theme,
   initialState = config.defaults.initialState,
   uncaughtExceptionHandler = config.defaults.uncaughtExceptionHandler,
 }) => {
@@ -87,6 +88,7 @@ const SwaggerUI = ({
       filter,
       persistAuthorization,
       withCredentials,
+      theme,
       initialState,
       uncaughtExceptionHandler,
       ...(typeof oauth2RedirectUrl === "string"
@@ -173,6 +175,9 @@ SwaggerUI.propTypes = {
   persistAuthorization: PropTypes.bool,
   withCredentials: PropTypes.bool,
   oauth2RedirectUrl: PropTypes.string,
+  theme: PropTypes.shape({
+    defaultMode: PropTypes.oneOf(["light", "dark", "system"]),
+  }),
   initialState: PropTypes.object,
   uncaughtExceptionHandler: PropTypes.func,
 }

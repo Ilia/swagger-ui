@@ -246,6 +246,23 @@ Parameter name | Docker variable | Description
         </td>
     </tr>
     <tr>
+        <td><a name="user-content-theme"></a><code>theme</code>
+        </td>
+        <td><em>Unavailable</em></td>
+        <td>Object with the <code>defaultMode</code> property.
+        </td>
+    </tr>
+    <tr>
+        <td><a name="user-content-theme.defaultmode"></a><code>theme.defaultMode</code>
+        </td>
+        <td><em>Unavailable</em></td>
+        <td><code>String=["light"*, "dark", "system"]</code>. Color mode applied
+            on load by adding the <code>dark-mode</code> class to
+            <code>&lt;html&gt;</code>. <code>light</code> leaves the document
+            untouched; <code>system</code> follows <code>prefers-color-scheme</code>.
+        </td>
+    </tr>
+    <tr>
         <td>
             <a name="user-content-tryitoutenabled"></a><code>tryItOutEnabled</code>
         </td>

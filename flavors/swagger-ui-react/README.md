@@ -200,6 +200,12 @@ Redirect url given as parameter to the oauth2 provider. Default the url refers t
 
 ⚠️ This prop is currently only applied once, on mount. Changes to this prop's value will not be propagated to the underlying Swagger UI instance. A future version of this module will remove this limitation, and the change will not be considered a breaking change.
 
+#### `theme`: PropTypes.shape({ defaultMode: PropTypes.oneOf(["light", "dark", "system"]) })
+
+Color mode applied when Swagger UI loads. Defaults to `{ defaultMode: "light" }`, which leaves the page untouched. `"dark"` adds the `dark-mode` class to `<html>`; `"system"` follows `prefers-color-scheme`.
+
+⚠️ This prop is currently only applied once, on mount. Changes to this prop's value will not be propagated to the underlying Swagger UI instance.
+
 #### `initialState`: PropTypes.object
 
 Passes initial values to the Swagger UI state.

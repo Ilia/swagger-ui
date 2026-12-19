@@ -117,6 +117,7 @@ const mappings = {
     typeCaster: booleanTypeCaster,
     defaultValue: defaultOptions.syntaxHighlight.activated,
   },
+  "theme.defaultMode": { typeCaster: stringTypeCaster },
   "syntaxHighlight.theme": { typeCaster: stringTypeCaster },
   tagsSorter: {
     typeCaster: sorterTypeCaster,
