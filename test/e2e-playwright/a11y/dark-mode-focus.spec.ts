@@ -613,10 +613,10 @@ test.describe("Keyboard focus in the top bar", () => {
       const blurred = await button.screenshot()
       await focusByKeyboard(el)
       await expect(el).toBeFocused()
-      // Chromium re-rasterises the button's rounded corners by 1 level of one
-      // channel when the page repaints, so only a real change (over 12, the
-      // threshold `expectOutline` uses) counts.
-      const changed = await page.evaluate(
+      // Chromium repaints the button's rounded corners by 1 level of a channel
+      // when the page repaints (8 to 12 pixels on main). Allow that and
+      // nothing more: no pixel off by over 1, and only a few off by 1.
+      const diff = await page.evaluate(
         async ([before, after]) => {
           const pixels = async (png: string) => {
             const img = new Image()
@@ -627,21 +627,34 @@ test.describe("Keyboard focus in the top bar", () => {
             canvas.height = img.height
             const ctx = canvas.getContext("2d")!
             ctx.drawImage(img, 0, 0)
-            return ctx.getImageData(0, 0, img.width, img.height).data
+            return {
+              size: [img.width, img.height],
+              data: ctx.getImageData(0, 0, img.width, img.height).data,
+            }
           }
           const [a, b] = [await pixels(before), await pixels(after)]
-          let count = 0
-          for (let i = 0; i < a.length; i += 4)
-            if ([0, 1, 2].some((k) => Math.abs(a[i + k] - b[i + k]) > 12))
-              count++
-          return count
+          let over = 0
+          let off = 0
+          if (a.size.join() === b.size.join())
+            for (let i = 0; i < a.data.length; i += 4) {
+              const d = Math.max(
+                ...[0, 1, 2, 3].map((k) =>
+                  Math.abs(a.data[i + k] - b.data[i + k])
+                )
+              )
+              if (d > 1) over++
+              else if (d === 1) off++
+            }
+          return { before: a.size, after: b.size, over, off }
         },
         [
           blurred.toString("base64"),
           (await button.screenshot()).toString("base64"),
         ]
       )
-      expect(changed).toBe(0)
+      expect(diff.after).toEqual(diff.before)
+      expect(diff.over).toBe(0)
+      expect(diff.off).toBeLessThanOrEqual(32)
     })
 
     test(`${scheme}: without focus neither control shows an outline`, async ({
