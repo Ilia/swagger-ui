@@ -51,11 +51,13 @@ const stall = async (
     await page.evaluate(() => {
       ;(window as unknown as Win).__bodyBg.length = 0
     })
-    // Both sampled tests run on a dark OS: wait for the sampler to see a frame
-    // before the scripts are released.
+    // Wait for the sampler to record a frame before the scripts are released.
+    // The colour is asserted by the tests, after their screenshots.
     await expect
-      .poll(() => page.evaluate(() => (window as unknown as Win).__bodyBg))
-      .toEqual([DARK])
+      .poll(() =>
+        page.evaluate(() => (window as unknown as Win).__bodyBg.length)
+      )
+      .toBeGreaterThan(0)
   }
 
   return async () => {
