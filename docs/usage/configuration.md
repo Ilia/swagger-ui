@@ -256,7 +256,11 @@ Parameter name | Docker variable | Description
             other value falls back to <code>system</code>. When not set, the
             standalone layout follows the operating system and every other
             layout stays light. The toggle in the standalone layout's top bar
-            can still change the mode afterwards. The <code>dark-mode</code>
+            can still change the mode afterwards. A choice made with the toggle
+            is saved in the browser's <code>localStorage</code> under
+            <code>swagger-ui-theme</code>, shared by every Swagger UI on the
+            same origin, and wins over this setting on later visits in the
+            standalone layout. The <code>dark-mode</code>
             class goes on the element Swagger UI is mounted in; the core
             never sets it on <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code>.
             The standalone toggle can still set it on an outer element when

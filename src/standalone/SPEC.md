@@ -33,11 +33,15 @@ The preset contains:
 
 - **Dark mode.** The core `theme` plugin owns the `theme` state (`isDarkMode`, `setDarkMode`) and puts
   `dark-mode` on the element Swagger UI is mounted in, never on `<html>` or `<body>`, so the host page
-  keeps its own colours. The toggle reads and writes that state, and it resolves an unset
-  `theme.defaultMode` to `prefers-color-scheme`, which is how the standalone layout follows the OS. It
-  then follows clicks. The dark-mode styles ship in the core CSS (`src/style/_dark-mode.scss`) under
+  keeps its own colours. The toggle reads and writes that state. It resolves an unset mode to the user's
+  saved choice (`localStorage["swagger-ui-theme"]`, `"light"` or `"dark"`, written only when the toggle is
+  clicked and shared by every instance on the origin), then to the `theme.defaultMode` option, then to
+  `prefers-color-scheme` when that is unset or `system` (`light` and `dark` ignore it). That last step is
+  how the standalone layout follows the OS. It then follows clicks. Blocked or full storage counts as no
+  saved choice. The dark-mode styles ship in the core CSS (`src/style/_dark-mode.scss`) under
   `:is(.dark-mode, html.dark-mode) .swagger-ui`, so embedders without this preset get dark mode from
-  `theme.defaultMode`, or by setting that class themselves, on `<html>` or on the mount element. The
-  shipped `dist/index.css` gives `body` the dark background when `#swagger-ui` has the class.
+  `theme.defaultMode`, or by setting that class themselves, on any ancestor of `.swagger-ui` (`<html>`,
+  `<body>`, a wrapper or the mount element). The shipped `dist/index.css` gives `body` the dark
+  background when `#swagger-ui` has the class.
   Rendered without the container flag (`getComponent("DarkModeToggle")`), the toggle keeps the mode in
-  its own state, starting from `prefers-color-scheme`, and neither reads nor writes the `theme` state.
+  its own state, starting from the saved choice, then `prefers-color-scheme`, and neither reads nor writes the `theme` state.

@@ -84,6 +84,7 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     if (root) await act(async () => root!.unmount())
     root = undefined
     mountNode.remove()
+    localStorage.clear()
   })
 
   for (const [theme, osDark] of [
@@ -105,6 +106,24 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     mountNode.classList.add("dark-mode")
     await render(false, { defaultMode: "light" })
     // the toggle's own write wins in standalone
+    expect(isDark()).toBe(false)
+  })
+
+  it("keeps the saved choice over the core's resolved mode, and cleans up", async () => {
+    localStorage.setItem("swagger-ui-theme", "light")
+    await render(true, { defaultMode: "dark" })
+    expect(isDark()).toBe(false)
+    expect(
+      mountNode.querySelector("button")!.getAttribute("aria-pressed")
+    ).toBe("false")
+    await act(async () => root!.unmount())
+    root = undefined
+
+    localStorage.setItem("swagger-ui-theme", "dark")
+    await render(false, { defaultMode: "light" })
+    expect(isDark()).toBe(true)
+    await act(async () => root!.unmount())
+    root = undefined
     expect(isDark()).toBe(false)
   })
 })

@@ -6,6 +6,7 @@ import PropTypes from "prop-types"
 
 import LightBulb from "../assets/lightbulb.svg"
 import LightBulbOff from "../assets/lightbulb-off.svg"
+import { readSavedMode, saveMode } from "../saved-mode"
 
 // The mode lives in the `theme` state (`isDarkMode`) when the container props are passed, and in the
 // component's own state when it is rendered without them. The class on the mount element follows it.
@@ -34,6 +35,8 @@ class DarkModeToggle extends Component {
   }
 
   getDefaultIsDarkMode() {
+    const saved = readSavedMode()
+    if (saved) return saved === "dark"
     const { getConfigs } = this.props
     const mode = getConfigs?.().theme?.defaultMode
     if (mode === "dark") return true
@@ -80,7 +83,9 @@ class DarkModeToggle extends Component {
   }
 
   toggleIsDarkMode() {
-    this.setDarkMode(!this.isDarkMode())
+    const isDarkMode = !this.isDarkMode()
+    this.setDarkMode(isDarkMode)
+    saveMode(isDarkMode)
   }
 
   render() {
