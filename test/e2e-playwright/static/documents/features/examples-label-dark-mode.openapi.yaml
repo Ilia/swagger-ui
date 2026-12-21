@@ -1,0 +1,193 @@
+openapi: 3.2.0
+info:
+  title: Examples label in dark mode
+  version: 1.0.0
+paths:
+  /get:
+    get:
+      operationId: getOp
+      parameters:
+        - name: ex
+          in: query
+          schema:
+            type: string
+          examples:
+            one:
+              value: a
+            two:
+              value: b
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /post:
+    post:
+      operationId: postOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /put:
+    put:
+      operationId: putOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /delete:
+    delete:
+      operationId: deleteOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /patch:
+    patch:
+      operationId: patchOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /head:
+    head:
+      operationId: headOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /options:
+    options:
+      operationId: optionsOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /trace:
+    trace:
+      operationId: traceOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /query:
+    query:
+      operationId: queryOp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
+  /copy:
+    additionalOperations:
+      COPY:
+        operationId: copyOp
+        requestBody:
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                first:
+                  value: {a: 1}
+                second:
+                  value: {a: 2}
+        responses:
+          "200":
+            description: OK
+  /deprecated:
+    post:
+      operationId: deprecatedOp
+      deprecated: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              first:
+                value: {a: 1}
+              second:
+                value: {a: 2}
+      responses:
+        "200":
+          description: OK
