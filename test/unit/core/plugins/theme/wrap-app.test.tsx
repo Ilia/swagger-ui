@@ -3,6 +3,8 @@
  */
 import React from "react"
 import { mount } from "enzyme"
+import { createRoot } from "react-dom/client"
+import { act } from "react-dom/test-utils"
 import { Map } from "immutable"
 
 import wrapApp from "core/plugins/theme/wrap-components/app"
@@ -220,6 +222,125 @@ describe("theme plugin: App wrapper", () => {
 
       expect(isDark(document.body)).toBe(false)
       expect(isDark(document.documentElement)).toBe(false)
+    })
+  })
+
+  describe("a class the host already put on the mount element", () => {
+    it("is kept on unmount when the mode is unset", () => {
+      mountNode.classList.add("dark-mode")
+      mountApp(createProps({ theme: {} }))
+      expect(isDark()).toBe(true)
+
+      wrapper!.unmount()
+      expect(isDark()).toBe(true)
+    })
+
+    it("is kept under StrictMode effect replay when the mode is unset", async () => {
+      ;(
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = true
+      mountNode.classList.add("dark-mode")
+      const Wrapped = wrapApp(Plain)
+      const root = createRoot(mountNode)
+      await act(async () => {
+        root.render(
+          <React.StrictMode>
+            <Wrapped {...createProps({ theme: {} })} />
+          </React.StrictMode>
+        )
+      })
+      expect(isDark()).toBe(true)
+
+      await act(async () => root.unmount())
+      expect(isDark()).toBe(true)
+    })
+
+    it("is not removed on unmount when the wrapper did not add it", () => {
+      mountNode.classList.add("dark-mode")
+      mountApp(createProps({ theme: { defaultMode: "dark" } }))
+      wrapper!.unmount()
+
+      expect(isDark()).toBe(true)
+    })
+
+    it("gets the class back under StrictMode when the wrapper added it", async () => {
+      ;(
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = true
+      const Wrapped = wrapApp(Plain)
+      const root = createRoot(mountNode)
+      await act(async () => {
+        root.render(
+          <React.StrictMode>
+            <Wrapped {...createProps({ theme: { defaultMode: "dark" } })} />
+          </React.StrictMode>
+        )
+      })
+      expect(isDark()).toBe(true)
+
+      await act(async () => root.unmount())
+      expect(isDark()).toBe(false)
+    })
+  })
+
+  describe("in another document (same-origin iframe)", () => {
+    let iframe: HTMLIFrameElement
+
+    beforeEach(() => {
+      iframe = document.createElement("iframe")
+      document.body.appendChild(iframe)
+    })
+    afterEach(() => {
+      if (wrapper?.exists()) wrapper.unmount()
+      wrapper = undefined
+      iframe.remove()
+    })
+
+    for (const root of ["body", "documentElement"] as const) {
+      it(`writes no class on the iframe's <${root === "body" ? "body" : "html"}>`, () => {
+        const doc = iframe.contentDocument!
+        const el = doc[root]
+        el.classList.add("dark-mode")
+        const props = createProps({ theme: { defaultMode: "light" } })
+        mountApp(props, Plain, el)
+        expect(isDark(el)).toBe(true)
+
+        wrapper!.unmount()
+        expect(isDark(el)).toBe(true)
+      })
+
+      it(`writes no class on the iframe's <${root === "body" ? "body" : "html"}> for dark`, () => {
+        const el = iframe.contentDocument![root]
+        mountApp(createProps({ theme: { defaultMode: "dark" } }), Plain, el)
+        expect(isDark(el)).toBe(false)
+      })
+    }
+
+    it("still writes on a mount element inside the iframe", () => {
+      const doc = iframe.contentDocument!
+      const node = doc.createElement("div")
+      doc.body.appendChild(node)
+      mountApp(createProps({ theme: { defaultMode: "dark" } }), Plain, node)
+
+      expect(isDark(node)).toBe(true)
+      expect(isDark(doc.body)).toBe(false)
+    })
+  })
+
+  describe("without the theme bindings (an unconnected App)", () => {
+    it("renders the original App from its own props", () => {
+      const Wrapped = wrapApp(
+        ({ getComponent }: { getComponent: (name: string) => string }) => (
+          <div className="swagger-ui">{getComponent("Child")}</div>
+        )
+      )
+      const props = { getComponent: () => "child", layoutSelectors: {} }
+
+      expect(() => {
+        wrapper = mount(<Wrapped {...props} />, { attachTo: mountNode })
+      }).not.toThrow()
+      expect(mountNode.textContent).toBe("child")
+      expect(isDark()).toBe(false)
     })
   })
 })

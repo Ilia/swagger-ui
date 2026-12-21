@@ -37,7 +37,7 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
 - **Theme.** The `theme` plugin owns the `isDarkMode` state and wraps `App` with a hidden, empty
   `<span>` after it. The span's parent is the mount element, and it gets `dark-mode` from
   `theme.defaultMode` (`dark`, `light`, `system`) before first paint. Nothing is written on `<body>`
-  or `<html>`, the class is removed on unmount, and an unset mode sets no class.
+  or `<html>`, a class the wrapper added is removed on unmount, and an unset mode sets no class.
 - **Lookup by name.** Components obtain one another through `getComponent(name)`, or
   `getComponent(name, true)` for a container mapped to the System, never through `import`. A
   missing name logs a warning and returns `null`, unless `{failSilently: true}` is passed.
