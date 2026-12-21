@@ -7,10 +7,11 @@ import { useComponent } from "../../hooks"
 
 /**
  * `.json-schema-2020-12-accordion`, the dark-mode `.json-schema-2020-12 button`
- * rules, and the forced-colors rule for its icon (`src/style/_buttons.scss`).
+ * rules, the dark-mode keyboard focus ring (`src/style/_dark-mode.scss`) and
+ * the forced-colors rule for its icon (`src/style/_buttons.scss`).
  */
 const ACCORDION =
-  "sui:peer/ref-title sui:outline-none sui:border-none sui:pl-0 sui:dark:bg-json-schema-dark-background sui:dark:[&_svg]:text-json-schema-dark-text sui:forced-colors:[&_svg_path]:forced-color-adjust-none sui:forced-colors:[&_svg_path]:fill-[ButtonText]"
+  "sui:peer/ref-title sui:border-none sui:pl-0 sui:dark:focus-visible:outline-2 sui:dark:focus-visible:outline-solid sui:dark:focus-visible:outline-json-schema-dark-link sui:dark:focus-visible:outline-offset-2 sui:dark:[.opblock-deprecated_&]:focus-visible:outline-[#f0f1f1] sui:dark:bg-json-schema-dark-background sui:dark:[&_svg]:text-json-schema-dark-text sui:forced-colors:[&_svg_path]:forced-color-adjust-none sui:forced-colors:[&_svg_path]:fill-[ButtonText]"
 
 /** `.json-schema-2020-12-accordion__children`. */
 const ACCORDION_CHILDREN = "sui:inline-block"

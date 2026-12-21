@@ -1,7 +1,7 @@
 /**
  * @prettier
  */
-import { test, expect } from "../support/fixtures"
+import { test, expect, schemaLocators } from "../support/fixtures"
 import type { Locator, Page } from "@playwright/test"
 
 const SPEC_URL = "/?url=/documents/features/petstore-only-pet.openapi.yaml"
@@ -22,7 +22,7 @@ type Side = { pixels: number; contrast: number }
 // best contrast between a changed pixel and what it replaced (the background
 // the ring is drawn on). It stores no screenshots and names no colours, so it
 // does not depend on the machine's fonts or on the method colour.
-const outlineOnEachSide = async (page: Page, el: Locator) => {
+const outlineOnEachSide = async (page: Page, el: Locator, inset: number) => {
   await el.evaluate((e) => e.scrollIntoView({ block: "center" }))
   const b = (await el.boundingBox())!
   const x0 = Math.floor(b.x)
@@ -40,7 +40,7 @@ const outlineOnEachSide = async (page: Page, el: Locator) => {
   )
   const on = await page.screenshot({ clip })
   const sides = await page.evaluate(
-    async ([offPng, onPng, w, h, pad]) => {
+    async ([offPng, onPng, w, h, pad, inset]) => {
       const pixels = async (png: string) => {
         const img = new Image()
         img.src = `data:image/png;base64,${png}`
@@ -80,10 +80,11 @@ const outlineOnEachSide = async (page: Page, el: Locator) => {
           )
           const ratio = (hi + 0.05) / (lo + 0.05)
           const hit = [
-            y < (pad as number) && "top",
-            y >= (h as number) + (pad as number) && "bottom",
-            x < (pad as number) && "left",
-            x >= (w as number) + (pad as number) && "right",
+            y < (pad as number) + (inset as number) && "top",
+            y >= (h as number) + (pad as number) - (inset as number) &&
+              "bottom",
+            x < (pad as number) + (inset as number) && "left",
+            x >= (w as number) + (pad as number) - (inset as number) && "right",
           ] as const
           for (const side of hit) {
             if (!side) continue
@@ -100,22 +101,32 @@ const outlineOnEachSide = async (page: Page, el: Locator) => {
       clip.width - 2 * PAD,
       clip.height - 2 * PAD,
       PAD,
+      inset,
     ]
   )
   return { sides, width: b.width, height: b.height }
 }
 
-// retried: the layout can still move for a moment after load
-const expectOutline = (page: Page, el: Locator) =>
+// Retried: the layout can still move for a moment after load.
+//
+// For the browser's own ring: it is drawn on the edge of the control and its
+// corners are round, so `inset` counts the control's outermost pixel row as
+// part of each side and `coverage` is the share of each side that must change
+// (about 60% of the straight side of a 20px button).
+const expectOutline = (
+  page: Page,
+  el: Locator,
+  { minContrast = 3, coverage = 1, inset = 0 } = {}
+) =>
   expect(async () => {
-    const { sides, width, height } = await outlineOnEachSide(page, el)
+    const { sides, width, height } = await outlineOnEachSide(page, el, inset)
     // a 2px line along half of a side is enough to rule out clipping
-    expect(sides.top.pixels).toBeGreaterThanOrEqual(width)
-    expect(sides.bottom.pixels).toBeGreaterThanOrEqual(width)
-    expect(sides.left.pixels).toBeGreaterThanOrEqual(height)
-    expect(sides.right.pixels).toBeGreaterThanOrEqual(height)
+    expect(sides.top.pixels).toBeGreaterThanOrEqual(width * coverage)
+    expect(sides.bottom.pixels).toBeGreaterThanOrEqual(width * coverage)
+    expect(sides.left.pixels).toBeGreaterThanOrEqual(height * coverage)
+    expect(sides.right.pixels).toBeGreaterThanOrEqual(height * coverage)
     for (const side of Object.values(sides)) {
-      expect(side.contrast).toBeGreaterThanOrEqual(3)
+      expect(side.contrast).toBeGreaterThanOrEqual(minContrast)
     }
   }).toPass()
 
@@ -247,3 +258,232 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
     }
   })
 })
+
+const LINK = "rgb(81, 168, 255)"
+const NEUTRAL_10 = "rgb(240, 241, 241)"
+
+const schemaDoc = (openapi: string) => {
+  const operation = (extra = {}) => ({
+    summary: "s",
+    ...extra,
+    responses: {
+      200: {
+        description: "ok",
+        content: {
+          "application/json": { schema: { $ref: "#/components/schemas/Pet" } },
+        },
+      },
+    },
+  })
+  return {
+    openapi,
+    info: { title: "t", version: "1" },
+    paths: {
+      "/pets": { get: operation() },
+      "/old": { get: operation({ deprecated: true }) },
+    },
+    components: {
+      schemas: {
+        Pet: {
+          type: "object",
+          properties: {
+            id: { type: "integer" },
+            owner: {
+              type: "object",
+              properties: { name: { type: "string" } },
+            },
+          },
+        },
+      },
+    },
+  }
+}
+
+const HEADING = "[data-json-schema-unified-models] > h4 > button"
+
+for (const openapi of ["3.1.1", "3.2.0"]) {
+  for (const unified of [false, true]) {
+    test.describe(`Keyboard focus on schemas, OpenAPI ${openapi}, ${
+      unified ? "unified" : "classic"
+    } view`, () => {
+      const open = async (
+        page: Page,
+        scheme: "dark" | "light",
+        width = 1280
+      ) => {
+        await page.setViewportSize({ width, height: 1000 })
+        await page.route(
+          (url) => url.pathname === "/schema-focus.json",
+          (route) => route.fulfill({ json: schemaDoc(openapi) })
+        )
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.goto(
+          `/?url=/schema-focus.json${
+            unified ? "&unifiedJSONSchemaEnabled=true" : ""
+          }`
+        )
+        if (scheme === "dark")
+          await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(1)
+        await page.addStyleTag({
+          content: "*{transition:none!important;animation:none!important}",
+        })
+        const ui = schemaLocators(page, unified)
+        for (const op of ["", ".opblock-deprecated"]) {
+          const block = page.locator(
+            op ? ".opblock-deprecated" : ".opblock:not(.opblock-deprecated)"
+          )
+          await block.locator(".opblock-summary-control").click()
+          await block
+            .locator(".responses-wrapper")
+            .getByRole("tab", { name: "Schema" })
+            .click()
+        }
+        return ui
+      }
+
+      // [name, locator, colour in dark mode]
+      const controls = (page: Page, ui: ReturnType<typeof schemaLocators>) => {
+        const schemaButton = (scope: Locator) => ui.accordion(scope).first()
+        const normal = page.locator(".opblock:not(.opblock-deprecated)")
+        const deprecated = page.locator(".opblock-deprecated")
+        const list: [string, Locator, string][] = [
+          ["Schemas section", schemaButton(ui.modelsSection()), LINK],
+          ["response Schema tab", schemaButton(normal), LINK],
+          [
+            "response Schema tab, deprecated",
+            schemaButton(deprecated),
+            NEUTRAL_10,
+          ],
+        ]
+        if (unified) list.push(["Schemas heading", page.locator(HEADING), LINK])
+        return list
+      }
+
+      const focusByKeyboard = (el: Locator) =>
+        el.evaluate((e: HTMLElement) =>
+          e.focus({ focusVisible: true } as FocusOptions)
+        )
+
+      test("dark: keyboard focus shows a 2px #51a8ff ring on all four sides", async ({
+        page,
+      }) => {
+        const ui = await open(page, "dark")
+        for (const [name, el, color] of controls(page, ui)) {
+          await test.step(name, async () => {
+            await expectOutline(page, el)
+            await expect(el).toHaveCSS("outline-width", "2px")
+            await expect(el).toHaveCSS("outline-offset", "2px")
+            await expect(el).toHaveCSS("outline-color", color)
+          })
+        }
+      })
+
+      test("light: keyboard focus shows the browser ring on all four sides", async ({
+        page,
+      }) => {
+        const ui = await open(page, "light")
+        for (const [name, el] of controls(page, ui)) {
+          await test.step(name, () =>
+            expectOutline(page, el, { minContrast: 1, coverage: 0.5, inset: 1 })
+          )
+        }
+      })
+
+      test("dark: a mouse click leaves no ring", async ({ page }) => {
+        const ui = await open(page, "dark")
+        for (const [, el] of controls(page, ui)) {
+          await el.click()
+          await expect(el).toBeFocused()
+          await expect(el).toHaveCSS("outline-style", "none")
+        }
+      })
+
+      test("light: a mouse click on a schema button leaves no ring", async ({
+        page,
+      }) => {
+        const ui = await open(page, "light")
+        for (const [name, el] of controls(page, ui)) {
+          if (name === "Schemas heading") continue // keeps `outline: auto`
+          await el.click()
+          await expect(el).toBeFocused()
+          await expect(el).toHaveCSS("outline-style", "none")
+        }
+      })
+
+      test("dark: Shift+Tab onto a control shows the ring", async ({
+        page,
+      }) => {
+        const ui = await open(page, "dark")
+        const el = controls(page, ui)[0][1]
+        await focusByKeyboard(el)
+        await page.keyboard.press("Tab")
+        await expect(el).not.toBeFocused()
+        await page.keyboard.press("Shift+Tab")
+        await expect(el).toBeFocused()
+        await expect(el).toHaveCSS("outline-style", "solid")
+      })
+
+      test("dark: Enter toggles the schema and the ring stays", async ({
+        page,
+      }) => {
+        const ui = await open(page, "dark")
+        const el = controls(page, ui)[0][1]
+        const attr = unified ? "data-expanded" : "aria-expanded"
+        await focusByKeyboard(el)
+        const before = await el.getAttribute(attr)
+        await page.keyboard.press("Enter")
+        await expect(el).not.toHaveAttribute(attr, before!)
+        await expect(el).toBeFocused()
+        await expect(el).toHaveCSS("outline-style", "solid")
+        await expectOutline(page, el)
+      })
+
+      test("moving focus moves nothing", async ({ page }) => {
+        const ui = await open(page, "dark")
+        for (const [name, el] of controls(page, ui)) {
+          if (name !== "Schemas section" && name !== "Schemas heading") continue
+          await el.evaluate((e: HTMLElement) => e.blur())
+          const blurred = await el.boundingBox()
+          await focusByKeyboard(el)
+          expect(await el.boundingBox()).toEqual(blurred)
+        }
+      })
+
+      test("switching the theme while focused swaps the ring", async ({
+        page,
+      }) => {
+        const ui = await open(page, "dark")
+        const el = controls(page, ui)[0][1]
+        await focusByKeyboard(el)
+        await expect(el).toHaveCSS("outline-color", LINK)
+        await page.evaluate(() =>
+          (
+            window as unknown as {
+              ui: { themeActions: { setDarkMode: (dark: boolean) => void } }
+            }
+          ).ui.themeActions.setDarkMode(false)
+        )
+        await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(0)
+        await expect(el).toBeFocused()
+        await expect(el).not.toHaveCSS("outline-color", LINK)
+        await expect(el).not.toHaveCSS("outline-style", "none")
+      })
+
+      test("forced colours: keyboard focus still shows a ring", async ({
+        page,
+      }) => {
+        const ui = await open(page, "dark")
+        await page.emulateMedia({ forcedColors: "active" })
+        await expectOutline(page, controls(page, ui)[0][1], { minContrast: 1 })
+      })
+
+      test("375px wide: the ring is not clipped", async ({ page }) => {
+        const ui = await open(page, "dark", 375)
+        for (const [name, el] of controls(page, ui)) {
+          if (name !== "Schemas section" && name !== "Schemas heading") continue
+          await expectOutline(page, el)
+        }
+      })
+    })
+  }
+}
