@@ -74,6 +74,28 @@ describe("saved-mode", () => {
     expectSilent()
   })
 
+  it("drops the previous choice when a save fails", () => {
+    saveMode(true)
+    jest.spyOn(storageProto, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError")
+    })
+    saveMode(false)
+    expect(readSavedMode()).toBeUndefined()
+    expectSilent()
+  })
+
+  it("stays silent when the save and the cleanup both fail", () => {
+    saveMode(true)
+    jest.spyOn(storageProto, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError")
+    })
+    jest.spyOn(storageProto, "removeItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError")
+    })
+    expect(() => saveMode(false)).not.toThrow()
+    expectSilent()
+  })
+
   it("survives window.localStorage itself throwing", () => {
     jest.spyOn(window, "localStorage", "get").mockImplementation(() => {
       throw new DOMException("blocked", "SecurityError")

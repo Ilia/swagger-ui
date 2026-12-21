@@ -39,6 +39,10 @@ test.describe("Dark mode saved choice", () => {
 
     await page.reload()
     await expectMode(page, "light")
+
+    await toggle(page, "dark").click()
+    await expectMode(page, "dark")
+    expect(await stored(page)).toBe("dark")
   })
 
   test("a click to dark survives a reload with the OS light", async ({

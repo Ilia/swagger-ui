@@ -17,5 +17,11 @@ export function saveMode(isDarkMode: boolean): void {
     window.localStorage.setItem(SAVED_MODE_KEY, isDarkMode ? "dark" : "light")
   } catch {
     // Storage is blocked or full: the choice then lasts only until reload.
+    // Drop the older saved value too, so a reload doesn't bring it back.
+    try {
+      window.localStorage.removeItem(SAVED_MODE_KEY)
+    } catch {
+      // Nothing more to do.
+    }
   }
 }
