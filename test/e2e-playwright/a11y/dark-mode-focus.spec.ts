@@ -15,7 +15,7 @@ const controls: Record<string, string> = {
   "response media type dropdown": ".responses-wrapper select",
 }
 
-type Side = { pixels: number; contrast: number }
+type Side = { pixels: number; contrast: number; along: number }
 
 // Compares screenshots of the control with and without keyboard focus and
 // reads, on each side outside the control, how many pixels changed and the
@@ -34,13 +34,20 @@ const outlineOnEachSide = async (page: Page, el: Locator, inset: number) => {
     height: Math.ceil(b.y + b.height) - y0 + 2 * PAD,
   }
   await el.evaluate((e: HTMLElement) => e.blur())
+  // the box as the browser snaps it to pixels, in clip coordinates
+  const box = [
+    Math.round(b.x - x0) + PAD,
+    Math.round(b.y - y0) + PAD,
+    Math.round(b.x + b.width - x0) + PAD,
+    Math.round(b.y + b.height - y0) + PAD,
+  ]
   const off = await page.screenshot({ clip })
   await el.evaluate((e: HTMLElement) =>
     e.focus({ focusVisible: true, preventScroll: true } as FocusOptions)
   )
   const on = await page.screenshot({ clip })
   const sides = await page.evaluate(
-    async ([offPng, onPng, w, h, pad, inset]) => {
+    async ([offPng, onPng, w, h, pad, inset, box]) => {
       const pixels = async (png: string) => {
         const img = new Image()
         img.src = `data:image/png;base64,${png}`
@@ -65,10 +72,19 @@ const outlineOnEachSide = async (page: Page, el: Locator, inset: number) => {
       ]
       const width = (w as number) + 2 * (pad as number)
       const sides: Record<string, Side> = {
-        top: { pixels: 0, contrast: 0 },
-        bottom: { pixels: 0, contrast: 0 },
-        left: { pixels: 0, contrast: 0 },
-        right: { pixels: 0, contrast: 0 },
+        top: { pixels: 0, contrast: 0, along: 0 },
+        bottom: { pixels: 0, contrast: 0, along: 0 },
+        left: { pixels: 0, contrast: 0, along: 0 },
+        right: { pixels: 0, contrast: 0, along: 0 },
+      }
+      // Positions along each side, corners excluded, that changed in the
+      // band where a 2px ring with a 2px offset is drawn (2 to 4px outside).
+      const [L, T, R, B] = box as number[]
+      const along: Record<string, Set<number>> = {
+        top: new Set(),
+        bottom: new Set(),
+        left: new Set(),
+        right: new Set(),
       }
       for (let y = 0; y < (h as number) + 2 * (pad as number); y++) {
         for (let x = 0; x < width; x++) {
@@ -79,6 +95,12 @@ const outlineOnEachSide = async (page: Page, el: Locator, inset: number) => {
             (p, q) => q - p
           )
           const ratio = (hi + 0.05) / (lo + 0.05)
+          const inX = x >= L && x < R
+          const inY = y >= T && y < B
+          if (inX && y >= T - 4 && y < T - 2) along.top.add(x)
+          if (inX && y >= B + 2 && y < B + 4) along.bottom.add(x)
+          if (inY && x >= L - 4 && x < L - 2) along.left.add(y)
+          if (inY && x >= R + 2 && x < R + 4) along.right.add(y)
           const hit = [
             y < (pad as number) + (inset as number) && "top",
             y >= (h as number) + (pad as number) - (inset as number) &&
@@ -93,6 +115,8 @@ const outlineOnEachSide = async (page: Page, el: Locator, inset: number) => {
           }
         }
       }
+      for (const side of Object.keys(sides))
+        sides[side].along = along[side].size
       return sides
     },
     [
@@ -102,9 +126,15 @@ const outlineOnEachSide = async (page: Page, el: Locator, inset: number) => {
       clip.height - 2 * PAD,
       PAD,
       inset,
+      box,
     ]
   )
-  return { sides, width: b.width, height: b.height }
+  return {
+    sides,
+    width: b.width,
+    height: b.height,
+    length: { w: box[2] - box[0], h: box[3] - box[1] },
+  }
 }
 
 // Retried: the layout can still move for a moment after load.
@@ -113,13 +143,21 @@ const outlineOnEachSide = async (page: Page, el: Locator, inset: number) => {
 // corners are round, so `inset` counts the control's outermost pixel row as
 // part of each side and `coverage` is the share of each side that must change
 // (about 60% of the straight side of a 20px button).
+//
+// `bandCoverage` is for the 2px ring with a 2px offset in dark mode: the share
+// of each side's length, corners excluded, that must change in the band where
+// that ring is drawn. It catches a neighbour that paints over part of it.
 const expectOutline = (
   page: Page,
   el: Locator,
-  { minContrast = 3, coverage = 1, inset = 0 } = {}
+  { minContrast = 3, coverage = 1, inset = 0, bandCoverage = 0 } = {}
 ) =>
   expect(async () => {
-    const { sides, width, height } = await outlineOnEachSide(page, el, inset)
+    const { sides, width, height, length } = await outlineOnEachSide(
+      page,
+      el,
+      inset
+    )
     // a 2px line along half of a side is enough to rule out clipping
     expect(sides.top.pixels).toBeGreaterThanOrEqual(width * coverage)
     expect(sides.bottom.pixels).toBeGreaterThanOrEqual(width * coverage)
@@ -128,6 +166,10 @@ const expectOutline = (
     for (const side of Object.values(sides)) {
       expect(side.contrast).toBeGreaterThanOrEqual(minContrast)
     }
+    expect(sides.top.along).toBeGreaterThanOrEqual(length.w * bandCoverage)
+    expect(sides.bottom.along).toBeGreaterThanOrEqual(length.w * bandCoverage)
+    expect(sides.left.along).toBeGreaterThanOrEqual(length.h * bandCoverage)
+    expect(sides.right.along).toBeGreaterThanOrEqual(length.h * bandCoverage)
   }).toPass()
 
 test.describe("Dark mode keyboard focus", () => {
@@ -364,30 +406,41 @@ for (const openapi of ["3.1.1", "3.2.0"]) {
           e.focus({ focusVisible: true } as FocusOptions)
         )
 
-      test("dark: keyboard focus shows a 2px #51a8ff ring on all four sides", async ({
-        page,
-      }) => {
-        const ui = await open(page, "dark")
-        for (const [name, el, color] of controls(page, ui)) {
-          await test.step(name, async () => {
-            await expectOutline(page, el)
-            await expect(el).toHaveCSS("outline-width", "2px")
-            await expect(el).toHaveCSS("outline-offset", "2px")
-            await expect(el).toHaveCSS("outline-color", color)
-          })
-        }
-      })
+      const names = [
+        "Schemas section",
+        "response Schema tab",
+        "response Schema tab, deprecated",
+        ...(unified ? ["Schemas heading"] : []),
+      ]
+      const control = (
+        page: Page,
+        ui: ReturnType<typeof schemaLocators>,
+        name: string
+      ) => controls(page, ui).find(([n]) => n === name)!
 
-      test("light: keyboard focus shows the browser ring on all four sides", async ({
-        page,
-      }) => {
-        const ui = await open(page, "light")
-        for (const [name, el] of controls(page, ui)) {
-          await test.step(name, () =>
-            expectOutline(page, el, { minContrast: 1, coverage: 0.5, inset: 1 })
-          )
-        }
-      })
+      for (const name of names) {
+        test(`dark: keyboard focus on the ${name} shows a 2px #51a8ff ring on all four sides`, async ({
+          page,
+        }) => {
+          const ui = await open(page, "dark")
+          const [, el, color] = control(page, ui, name)
+          await expectOutline(page, el, { bandCoverage: 0.9 })
+          await expect(el).toHaveCSS("outline-width", "2px")
+          await expect(el).toHaveCSS("outline-offset", "2px")
+          await expect(el).toHaveCSS("outline-color", color)
+        })
+
+        test(`light: keyboard focus on the ${name} shows the browser ring on all four sides`, async ({
+          page,
+        }) => {
+          const ui = await open(page, "light")
+          await expectOutline(page, control(page, ui, name)[1], {
+            minContrast: 1,
+            coverage: 0.5,
+            inset: 1,
+          })
+        })
+      }
 
       test("dark: a mouse click leaves no ring", async ({ page }) => {
         const ui = await open(page, "dark")
@@ -428,14 +481,16 @@ for (const openapi of ["3.1.1", "3.2.0"]) {
       }) => {
         const ui = await open(page, "dark")
         const el = controls(page, ui)[0][1]
-        const attr = unified ? "data-expanded" : "aria-expanded"
         await focusByKeyboard(el)
-        const before = await el.getAttribute(attr)
+        const before = await el.getAttribute("aria-expanded")
         await page.keyboard.press("Enter")
-        await expect(el).not.toHaveAttribute(attr, before!)
+        await expect(el).toHaveAttribute(
+          "aria-expanded",
+          before === "true" ? "false" : "true"
+        )
         await expect(el).toBeFocused()
         await expect(el).toHaveCSS("outline-style", "solid")
-        await expectOutline(page, el)
+        await expectOutline(page, el, { bandCoverage: 0.9 })
       })
 
       test("moving focus moves nothing", async ({ page }) => {
@@ -474,14 +529,17 @@ for (const openapi of ["3.1.1", "3.2.0"]) {
       }) => {
         const ui = await open(page, "dark")
         await page.emulateMedia({ forcedColors: "active" })
-        await expectOutline(page, controls(page, ui)[0][1], { minContrast: 1 })
+        await expectOutline(page, controls(page, ui)[0][1], {
+          minContrast: 1,
+          bandCoverage: 0.9,
+        })
       })
 
       test("375px wide: the ring is not clipped", async ({ page }) => {
         const ui = await open(page, "dark", 375)
         for (const [name, el] of controls(page, ui)) {
           if (name !== "Schemas section" && name !== "Schemas heading") continue
-          await expectOutline(page, el)
+          await expectOutline(page, el, { bandCoverage: 0.9 })
         }
       })
     })
