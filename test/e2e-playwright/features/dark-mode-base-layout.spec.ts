@@ -80,7 +80,7 @@ test.describe("Dark mode in the base layout (theme.defaultMode)", () => {
     await expect(span).not.toHaveAttribute("role", /.*/)
     expect(
       await page.evaluate(
-        () => document.querySelector("#swagger-ui")?.lastElementChild?.tagName
+        () => document.querySelector("#swagger-ui")?.firstElementChild?.tagName
       )
     ).toBe("SPAN")
   })

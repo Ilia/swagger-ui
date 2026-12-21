@@ -182,7 +182,7 @@ Dark mode is the `dark-mode` class on the element that contains `<SwaggerUI />`,
 </div>
 ```
 
-Only Swagger UI turns dark; the rest of your page keeps its own colors. The class is never set on `<body>` or `<html>`, and it is removed when the component unmounts.
+Only Swagger UI turns dark; the rest of your page keeps its own colors. The class is never set on `<body>` or `<html>`. When the component unmounts, the element gets back the class it had before. If you put `dark-mode` on that element yourself, `theme` overrides it while Swagger UI is mounted.
 
 ⚠️ This prop is currently only applied once, on mount. Changes to this prop's value will not be propagated to the underlying Swagger UI instance. A future version of this module will remove this limitation, and the change will not be considered a breaking change.
 

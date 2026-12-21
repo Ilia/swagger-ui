@@ -263,9 +263,7 @@ Parameter name | Docker variable | Description
             standalone layout. The <code>dark-mode</code>
             class goes on the element Swagger UI is mounted in; the core
             never sets it on <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code>.
-            The standalone toggle can still set it on an outer element when
-            Swagger UI is nested inside another <code>.swagger-ui</code>
-            element.
+            In the standalone layout the toggle sets it on the same element.
         </td>
     </tr>
     <tr>

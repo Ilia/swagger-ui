@@ -75,11 +75,11 @@ describe("theme plugin: App wrapper", () => {
     window.matchMedia = realMatchMedia
   })
 
-  it("renders the original App and a hidden empty span after it", () => {
+  it("renders the original App and a hidden empty span before it", () => {
     mountApp(createProps())
 
-    expect(mountNode.firstElementChild?.className).toBe("swagger-ui")
-    const span = mountNode.lastElementChild as HTMLElement
+    expect(mountNode.lastElementChild?.className).toBe("swagger-ui")
+    const span = mountNode.firstElementChild as HTMLElement
     expect(span.tagName).toBe("SPAN")
     expect(span.hidden).toBe(true)
     expect(span.textContent).toBe("")

@@ -84,6 +84,7 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     if (root) await act(async () => root!.unmount())
     root = undefined
     mountNode.remove()
+    document.body.classList.remove("swagger-ui", "dark-mode")
     localStorage.clear()
   })
 
@@ -102,11 +103,39 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     })
   }
 
-  it("keeps a class the host had when the toggle resolves light", async () => {
+  it("turns a host's class off while light, and gives it back on unmount", async () => {
     mountNode.classList.add("dark-mode")
     await render(false, { defaultMode: "light" })
-    // the toggle's own write wins in standalone
     expect(isDark()).toBe(false)
+
+    await act(async () => root!.unmount())
+    root = undefined
+    expect(isDark()).toBe(true)
+  })
+
+  it("leaves no class after the App is replaced in the same root", async () => {
+    setOsDark(true)
+    const system = new System({
+      plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+    })
+    system.setConfigs({ theme: {} })
+    const App = system.getSystem().getComponent("App", "root")
+    root = createRoot(mountNode)
+    await act(async () => root!.render(<App key="a" />))
+    await act(async () => root!.render(<App key="b" />))
+    expect(isDark()).toBe(true)
+
+    await act(async () => root!.unmount())
+    root = undefined
+    expect(isDark()).toBe(false)
+  })
+
+  it("writes only the mount element when <body> has swagger-ui", async () => {
+    document.body.classList.add("swagger-ui")
+    await render(false, { defaultMode: "dark" })
+    expect(isDark()).toBe(true)
+    expect(document.body.classList.contains("dark-mode")).toBe(false)
+    expect(document.documentElement.classList.contains("dark-mode")).toBe(false)
   })
 
   it("keeps the saved choice over the core's resolved mode, and cleans up", async () => {
