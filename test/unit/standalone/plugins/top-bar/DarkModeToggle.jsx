@@ -253,6 +253,19 @@ describe("DarkModeToggle Component", () => {
       expect(label()).toBe("Switch to light mode")
     })
 
+    it("starts from a saved choice, then saves clicks", () => {
+      setOsDark(true)
+      localStorage.setItem("swagger-ui-theme", "light")
+      mountToggle({})
+      wrapper.update()
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+      expect(pressed()).toBe(false)
+
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      expect(localStorage.getItem("swagger-ui-theme")).toBe("dark")
+    })
+
     it("starts light when the OS is light and flips on each click", () => {
       setOsDark(false)
       mountToggle({})
