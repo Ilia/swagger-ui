@@ -79,6 +79,7 @@ test.describe("The toggle shows the real mode", () => {
       await expect(button).toHaveAttribute("title", label)
       if (dark) await expect(mount).toHaveClass(/dark-mode/)
       else await expect(mount).not.toHaveClass(/dark-mode/)
+      await expect(page.locator("html")).not.toHaveClass(/dark-mode/)
     }
 
     // Both are mounted before any click.
@@ -101,7 +102,5 @@ test.describe("The toggle shows the real mode", () => {
     await expectState(buttonB, mountB, true)
     expect(await svg(page, "#swagger-ui-a")).toBe(lightSvg)
     expect(await svg(page, "#swagger-ui-b")).toBe(darkSvg)
-
-    await expect(page.locator("html")).not.toHaveClass(/dark-mode/)
   })
 })
