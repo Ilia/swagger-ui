@@ -88,6 +88,12 @@ $opblock_colors: (
     #201f0d,
     #dabe63,
   ),
+  trace: (
+    #222527,
+    #434b4f,
+    #2a2e30,
+    #8c969a,
+  ),
 );
 
 // The class goes on the element Swagger UI is mounted in, so the host page keeps its own
@@ -527,6 +533,7 @@ $opblock_colors: (
       .opblock-summary-description,
       .opblock-description-wrapper p,
       .opblock-description-wrapper i,
+      .examples-select__section-label,
       .opblock-external-docs-wrapper,
       .opblock-title_normal,
       .parameter__name,

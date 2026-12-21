@@ -545,3 +545,120 @@ for (const openapi of ["3.1.1", "3.2.0"]) {
     })
   }
 }
+
+test.describe("Keyboard focus in the top bar", () => {
+  const URL_BOX = '.download-url-wrapper input[type="text"]'
+  const DROPDOWN = ".download-url-wrapper .select-label select"
+  const BLUE = "rgb(19, 145, 255)"
+
+  const open = async (
+    page: Page,
+    scheme: "dark" | "light",
+    path: string,
+    selector: string
+  ) => {
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto(path)
+    if (scheme === "dark")
+      await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(1)
+    await page.addStyleTag({
+      content: "*{transition:none!important;animation:none!important}",
+    })
+    const el = page.locator(selector)
+    await expect(el).toBeEnabled()
+    return el
+  }
+
+  const openUrlBox = (page: Page, scheme: "dark" | "light") =>
+    open(page, scheme, SPEC_URL, URL_BOX)
+  const openDropdown = (page: Page, scheme: "dark" | "light") =>
+    open(page, scheme, "/?configUrl=/configs/urls.yaml", DROPDOWN)
+
+  const focusByKeyboard = (el: Locator) =>
+    el.evaluate((e: HTMLElement) =>
+      e.focus({ focusVisible: true } as FocusOptions)
+    )
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`${scheme}: keyboard focus on the URL box shows a complete outline`, async ({
+      page,
+    }) => {
+      const el = await openUrlBox(page, scheme)
+      await focusByKeyboard(el)
+      await expectOutline(page, el, { inset: 8 })
+      await expect(el).toHaveCSS("outline-style", "solid")
+      await expect(el).toHaveCSS("outline-width", "2px")
+      await expect(el).toHaveCSS("outline-color", BLUE)
+      await expect(el).toHaveCSS("outline-offset", "-6px")
+    })
+
+    test(`${scheme}: keyboard focus on the definition dropdown shows a complete outline`, async ({
+      page,
+    }) => {
+      const el = await openDropdown(page, scheme)
+      await focusByKeyboard(el)
+      await expectOutline(page, el, { bandCoverage: 0.9 })
+      await expect(el).toHaveCSS("outline-style", "solid")
+      await expect(el).toHaveCSS("outline-width", "2px")
+      await expect(el).toHaveCSS("outline-color", BLUE)
+      await expect(el).toHaveCSS("outline-offset", "2px")
+    })
+
+    // Geometry and computed style, not pixels: a screenshot of the button
+    // differs on focus by 8 to 12 pixels on macOS and by 457 on the Linux CI
+    // runner (not reproduced in Linux containers), so no tolerance held.
+    test(`${scheme}: focusing the URL box leaves the Explore button as it was`, async ({
+      page,
+    }) => {
+      const el = await openUrlBox(page, scheme)
+      const button = page.locator(".download-url-button")
+      const look = () =>
+        button.evaluate((e) => {
+          const s = getComputedStyle(e)
+          const { x, y, width, height } = e.getBoundingClientRect()
+          return {
+            box: [x, y, width, height],
+            outline: [s.outlineStyle, s.outlineWidth, s.outlineOffset],
+            boxShadow: s.boxShadow,
+            background: s.background,
+            border: s.border,
+          }
+        })
+      // where the URL box's ring is drawn, as its distance past the box's
+      // right edge (it is none, so 0, until the box is focused)
+      const ringPastRightEdge = () =>
+        el.evaluate((e) => {
+          const s = getComputedStyle(e)
+          return s.outlineStyle === "none"
+            ? 0
+            : parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth)
+        })
+
+      const blurred = await look()
+      await focusByKeyboard(el)
+      await expect(el).toBeFocused()
+
+      expect(await look()).toEqual(blurred)
+      const [x] = blurred.box
+      const input = (await el.boundingBox())!
+      expect(
+        input.x + input.width + (await ringPastRightEdge())
+      ).toBeLessThanOrEqual(x)
+    })
+
+    test(`${scheme}: without focus neither control shows an outline`, async ({
+      page,
+    }) => {
+      const urlBox = await openUrlBox(page, scheme)
+      await focusByKeyboard(urlBox)
+      await urlBox.evaluate((e: HTMLElement) => e.blur())
+      await expect(urlBox).toHaveCSS("outline-style", "none")
+
+      const dropdown = await openDropdown(page, scheme)
+      await focusByKeyboard(dropdown)
+      await dropdown.evaluate((e: HTMLElement) => e.blur())
+      await expect(dropdown).toHaveCSS("outline-style", "none")
+    })
+  }
+})

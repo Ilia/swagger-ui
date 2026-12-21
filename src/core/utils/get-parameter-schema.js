@@ -31,7 +31,9 @@ const swagger2SchemaKeys = Set.of(
 
 /**
  * Get the effective schema value for a parameter, or an empty Immutable.Map if
- * no suitable schema can be found.
+ * no suitable schema can be found. An OpenAPI 3.1 boolean schema (`true` or
+ * `false`) is not a Map, so it gives an empty Map as well: `true` means "any
+ * value", the same as an empty schema.
  *
  * Supports OpenAPI 3.0 `Parameter.content` priority -- since a Parameter Object
  * cannot have both `schema` and `content`, this function ignores `schema` when
@@ -76,17 +78,22 @@ export default function getParameterSchema(parameter, { isOAS3 } = {}) {
 
     const parameterContentMediaType = parameterContentMediaTypes.first()
 
+    const schema = parameter.getIn([
+      "content",
+      parameterContentMediaType,
+      "schema",
+    ])
+
     return {
-      schema: parameter.getIn(
-        ["content", parameterContentMediaType, "schema"],
-        Map()
-      ),
+      schema: Map.isMap(schema) ? schema : Map(),
       parameterContentMediaType,
     }
   }
 
+  const schema = parameter.get("schema")
+
   return {
-    schema: parameter.get("schema") ? parameter.get("schema", Map()) : Map(),
+    schema: Map.isMap(schema) ? schema : Map(),
     parameterContentMediaType: null,
   }
 }

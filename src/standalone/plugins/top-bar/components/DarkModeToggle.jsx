@@ -24,14 +24,10 @@ class DarkModeToggle extends Component {
     this.toggleIsDarkMode = this.toggleIsDarkMode.bind(this)
   }
 
-  // The element Swagger UI is mounted in, i.e. the parent of the outermost `.swagger-ui`.
+  // The element Swagger UI is mounted in: the parent of the toggle's nearest `.swagger-ui`,
+  // which is the layout's container.
   getMountElement() {
-    let root = this.rootRef.current?.closest(".swagger-ui")
-    // `.swagger-ui` is nested (the App root contains the layout's own `.swagger-ui`)
-    while (root?.parentElement?.closest(".swagger-ui")) {
-      root = root.parentElement.closest(".swagger-ui")
-    }
-    return root?.parentElement
+    return this.rootRef.current?.closest(".swagger-ui")?.parentElement
   }
 
   getDefaultIsDarkMode() {
