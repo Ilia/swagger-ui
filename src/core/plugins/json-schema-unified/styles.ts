@@ -221,7 +221,7 @@ export const MODELS_HEADING = {
  * icon color and the forced-colors icon rule.
  */
 export const MODELS_CONTROL = {
-  base: "sui:flex sui:flex-1 sui:items-center sui:m-0 sui:p-0 sui:border-none sui:bg-inherit sui:[font:inherit] sui:text-inherit sui:text-start sui:cursor-pointer sui:[transition:inherit] sui:focus:[outline:auto] sui:dark:focus:outline-none sui:dark:[&_svg]:text-[#b7bcbf] sui:forced-colors:[&_svg_path]:forced-color-adjust-none sui:forced-colors:[&_svg_path]:fill-[ButtonText]",
+  base: "sui:flex sui:flex-1 sui:items-center sui:m-0 sui:p-0 sui:border-none sui:bg-inherit sui:[font:inherit] sui:text-inherit sui:text-start sui:cursor-pointer sui:[transition:inherit] sui:focus:[outline:auto] sui:dark:focus:not-focus-visible:outline-none sui:dark:focus-visible:outline-2 sui:dark:focus-visible:outline-solid sui:dark:focus-visible:outline-json-schema-dark-link sui:dark:focus-visible:outline-offset-2 sui:dark:[&_svg]:text-[#b7bcbf] sui:forced-colors:[&_svg_path]:forced-color-adjust-none sui:forced-colors:[&_svg_path]:fill-[ButtonText]",
   open: "sui:mb-[5px]",
   closed: "",
 } as const

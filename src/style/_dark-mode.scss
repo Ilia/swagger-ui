@@ -182,10 +182,12 @@ $opblock_colors: (
     }
 
     // Keyboard focus. Clicks leave no ring: `.opblock-summary-control`,
-    // `.models-control` and `.model-box-control` get `outline: auto` on `:focus`.
+    // `.models-control` and `.model-box-control` get `outline: auto` on `:focus`,
+    // and the browser rings `.json-schema-2020-12-accordion` on `:focus-visible` only.
     .opblock-summary-control,
     .models-control,
     .model-box-control,
+    .json-schema-2020-12-accordion,
     select,
     input[type="checkbox"] {
       &:focus:not(:focus-visible) {
@@ -202,6 +204,7 @@ $opblock_colors: (
     .opblock-deprecated {
       .opblock-summary-control,
       .model-box-control,
+      .json-schema-2020-12-accordion,
       select,
       input[type="checkbox"] {
         &:focus-visible {
