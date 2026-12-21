@@ -249,12 +249,16 @@ Parameter name | Docker variable | Description
         <td><a name="user-content-theme.defaultmode"></a><code>theme.defaultMode</code>
         </td>
         <td><code>THEME_DEFAULT_MODE</code></td>
-        <td><code>String=["system"*, "light", "dark"]</code>. Colour mode the
-            standalone layout starts in. <code>system</code> follows the
-            operating system's light or dark setting, <code>light</code> and
-            <code>dark</code> ignore it. Any other value falls back to
-            <code>system</code>. The toggle in the top bar can still change the
-            mode afterwards.
+        <td><code>String=["system", "light", "dark"]</code>. Colour mode Swagger UI
+            starts in, in every layout and in <code>swagger-ui-react</code>.
+            <code>system</code> follows the operating system's light or dark
+            setting, <code>light</code> and <code>dark</code> ignore it. Any
+            other value falls back to <code>system</code>. When not set, the
+            standalone layout follows the operating system and every other
+            layout stays light. The toggle in the standalone layout's top bar
+            can still change the mode afterwards. The <code>dark-mode</code>
+            class goes on the element Swagger UI is mounted in, never on
+            <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code>.
         </td>
     </tr>
     <tr>

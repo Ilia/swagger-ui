@@ -170,6 +170,22 @@ Opt-in preview: renders the Schemas/Models section and the Schema tab of every O
 
 ⚠️ This prop is currently only applied once, on mount. Changes to this prop's value will not be propagated to the underlying Swagger UI instance. A future version of this module will remove this limitation, and the change will not be considered a breaking change.
 
+#### `theme`: PropTypes.shape({ defaultMode: PropTypes.oneOf(["system", "light", "dark"]) })
+
+Sets whether Swagger UI is light or dark. `"dark"` and `"light"` fix the mode; `"system"` uses the operating system's light or dark setting when the component mounts. When `theme` is not set, Swagger UI stays light. Any other `defaultMode` value is treated as `"system"`.
+
+Dark mode is the `dark-mode` class on the element that contains `<SwaggerUI />`, so render it inside a wrapper element of its own:
+
+```jsx
+<div className="api-docs">
+  <SwaggerUI url="…" theme={{ defaultMode: "dark" }} />
+</div>
+```
+
+Only Swagger UI turns dark; the rest of your page keeps its own colors. The class is never set on `<body>` or `<html>`, and it is removed when the component unmounts.
+
+⚠️ This prop is currently only applied once, on mount. Changes to this prop's value will not be propagated to the underlying Swagger UI instance. A future version of this module will remove this limitation, and the change will not be considered a breaking change.
+
 #### `requestSnippetsEnabled`: PropTypes.bool,
 
 Enables the request snippet section. When disabled, the legacy curl snippet will be used. The default is false.

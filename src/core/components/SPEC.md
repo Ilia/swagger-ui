@@ -19,6 +19,8 @@ shared component set in this directory and its containers, plus these base-prese
 - **filter**: `fn.opsFilter`, which matches operations by tag and path.
 - **deep-linking**: syncs the URL hash with expanded tags and operations, and scrolls to the
   target.
+- **theme**: the `theme` state (`isDarkMode`, `setDarkMode`) and the `App` wrapper that puts
+  `dark-mode` on the mount element from `theme.defaultMode`.
 - **safe-render**: wraps listed components in an error boundary (`fn.withErrorBoundary`), so one
   failing component renders a fallback instead of blanking the page.
 - **syntax-highlighting**, **icons**, **accessibility**: highlighted code views, the icon
@@ -32,6 +34,10 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
 
 ## Contracts
 
+- **Theme.** The `theme` plugin owns the `isDarkMode` state and wraps `App` with a hidden, empty
+  `<span>` after it. The span's parent is the mount element, and it gets `dark-mode` from
+  `theme.defaultMode` (`dark`, `light`, `system`) before first paint. Nothing is written on `<body>`
+  or `<html>`, the class is removed on unmount, and an unset mode sets no class.
 - **Lookup by name.** Components obtain one another through `getComponent(name)`, or
   `getComponent(name, true)` for a container mapped to the System, never through `import`. A
   missing name logs a warning and returns `null`, unless `{failSilently: true}` is passed.
@@ -81,8 +87,8 @@ Tailwind output is isolated. These rules are enforced on the built CSS by
   Tailwind-styled components goes through plugins and `wrapComponents`.
 - **Static class names.** The scanner (`@source` = `src/`) only sees literal strings. Variants
   come from static maps, never from string building.
-- **Dark mode.** The `dark:` variant targets `.dark-mode`, the class the standalone top bar sets
-  on `<html>` ([standalone](../../standalone/SPEC.md)).
+- **Dark mode.** The `dark:` variant targets `.dark-mode`, the class on the mount element, set by the
+  core `theme` plugin and the standalone toggle ([standalone](../../standalone/SPEC.md)).
 - **Browser floor.** Tailwind v4 needs Safari 16.4, Chrome 111, and Firefox 128 for these
   utilities to apply. That is narrower than the SCSS targets (`.browserslistrc`).
 

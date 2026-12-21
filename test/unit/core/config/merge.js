@@ -7,10 +7,8 @@ import defaultOptions from "core/config/defaults"
 jest.mock("core/presets/apis", () => {})
 
 describe("config merge: theme.defaultMode", () => {
-  it("defaults to `system`", () => {
-    expect(merge({}, defaultOptions, {}).theme).toStrictEqual({
-      defaultMode: "system",
-    })
+  it("leaves `theme.defaultMode` unset by default", () => {
+    expect(merge({}, defaultOptions, {}).theme).toStrictEqual({})
   })
 
   it("takes a nested option (JavaScript or query string)", () => {

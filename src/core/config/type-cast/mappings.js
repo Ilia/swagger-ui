@@ -123,10 +123,7 @@ const mappings = {
     typeCaster: sorterTypeCaster,
   },
   theme: { typeCaster: objectTypeCaster, defaultValue: defaultOptions.theme },
-  "theme.defaultMode": {
-    typeCaster: themeModeTypeCaster,
-    defaultValue: defaultOptions.theme.defaultMode,
-  },
+  "theme.defaultMode": { typeCaster: themeModeTypeCaster },
   tryItOutEnabled: {
     typeCaster: booleanTypeCaster,
     defaultValue: defaultOptions.tryItOutEnabled,

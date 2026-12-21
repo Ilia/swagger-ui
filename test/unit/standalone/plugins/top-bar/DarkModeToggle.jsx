@@ -5,10 +5,7 @@ import React from "react"
 import { mount } from "enzyme"
 import { Map } from "immutable"
 import DarkModeToggle from "standalone/plugins/top-bar/components/DarkModeToggle"
-import {
-  themeState,
-  SET_DARK_MODE,
-} from "standalone/plugins/top-bar/theme-state"
+import { themeState, SET_DARK_MODE } from "core/plugins/theme/theme-state"
 
 jest.mock("standalone/plugins/top-bar/assets/lightbulb.svg", () => () => (
   <div>LightBulb</div>

@@ -34,6 +34,7 @@ import DownloadUrlPlugin from "./plugins/download-url"
 import SyntaxHighlightingPlugin from "core/plugins/syntax-highlighting"
 import VersionsPlugin from "core/plugins/versions"
 import SafeRenderPlugin from "./plugins/safe-render"
+import ThemePlugin from "./plugins/theme"
 
 import {
   defaultOptions,
@@ -175,6 +176,7 @@ SwaggerUI.plugins = {
   SyntaxHighlighting: SyntaxHighlightingPlugin,
   Versions: VersionsPlugin,
   SafeRender: SafeRenderPlugin,
+  Theme: ThemePlugin,
 }
 
 export default SwaggerUI

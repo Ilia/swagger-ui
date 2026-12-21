@@ -2,10 +2,7 @@
  * @prettier
  */
 import { Map } from "immutable"
-import {
-  themeState,
-  SET_DARK_MODE,
-} from "standalone/plugins/top-bar/theme-state"
+import { themeState, SET_DARK_MODE } from "core/plugins/theme/theme-state"
 
 describe("theme state", () => {
   it("has no mode until one is set", () => {
