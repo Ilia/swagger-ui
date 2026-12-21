@@ -74,6 +74,8 @@ describe("DarkModeToggle Component", () => {
     wrapper?.unmount()
     mountNode.remove()
     document.documentElement.classList.remove("dark-mode")
+    jest.restoreAllMocks()
+    localStorage.clear()
   })
 
   describe("with the default mode `system`", () => {
@@ -117,6 +119,92 @@ describe("DarkModeToggle Component", () => {
       expect(document.documentElement.classList.contains("dark-mode")).toBe(
         false
       )
+    })
+  })
+
+  describe("with a saved choice", () => {
+    const click = () => {
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      wrapper.setProps({})
+    }
+
+    it("saved light wins over the setting and a dark OS", () => {
+      setOsDark(true)
+      localStorage.setItem("swagger-ui-theme", "light")
+      mountToggle(createProps({ theme: { defaultMode: "dark" } }))
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+      wrapper.setProps({})
+      const button = wrapper.find(".dark-mode-toggle button")
+      expect(button.prop("aria-pressed")).toBe(false)
+      expect(button.prop("aria-label")).toBe("Switch to dark mode")
+      expect(button.prop("title")).toBe("Switch to dark mode")
+    })
+
+    it("saved dark wins over the setting and a light OS", () => {
+      setOsDark(false)
+      localStorage.setItem("swagger-ui-theme", "dark")
+      mountToggle(createProps({ theme: { defaultMode: "light" } }))
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+      wrapper.setProps({})
+      const button = wrapper.find(".dark-mode-toggle button")
+      expect(button.prop("aria-pressed")).toBe(true)
+      expect(button.prop("aria-label")).toBe("Switch to light mode")
+    })
+
+    it("ignores an invalid saved value and leaves it alone", () => {
+      setOsDark(true)
+      localStorage.setItem("swagger-ui-theme", "Dark")
+      mountToggle(createProps({ theme: { defaultMode: "light" } }))
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+      expect(localStorage.getItem("swagger-ui-theme")).toBe("Dark")
+    })
+
+    it("does not replace a mode already in the state", () => {
+      setOsDark(false)
+      localStorage.setItem("swagger-ui-theme", "light")
+      const props = createProps()
+      props.themeActions.setDarkMode(true)
+      mountToggle(props)
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+    })
+
+    it("stores nothing on mount", () => {
+      setOsDark(true)
+      mountToggle(createProps({ theme: { defaultMode: "dark" } }))
+
+      expect(localStorage.getItem("swagger-ui-theme")).toBeNull()
+    })
+
+    it("writes on every click", () => {
+      setOsDark(false)
+      mountToggle(createProps())
+
+      click()
+      expect(localStorage.getItem("swagger-ui-theme")).toBe("dark")
+      click()
+      expect(localStorage.getItem("swagger-ui-theme")).toBe("light")
+    })
+
+    it("still works when storage throws", () => {
+      setOsDark(true)
+      const proto = Object.getPrototypeOf(window.localStorage)
+      jest.spyOn(proto, "getItem").mockImplementation(() => {
+        throw new DOMException("blocked", "SecurityError")
+      })
+      jest.spyOn(proto, "setItem").mockImplementation(() => {
+        throw new DOMException("full", "QuotaExceededError")
+      })
+      mountToggle(createProps())
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+      click()
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+      click()
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
     })
   })
 

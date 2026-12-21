@@ -254,7 +254,10 @@ Parameter name | Docker variable | Description
             operating system's light or dark setting, <code>light</code> and
             <code>dark</code> ignore it. Any other value falls back to
             <code>system</code>. The toggle in the top bar can still change the
-            mode afterwards.
+            mode afterwards. A choice made with the toggle is saved in the
+            browser's <code>localStorage</code> under <code>swagger-ui-theme</code>,
+            shared by every Swagger UI on the same origin, and wins over this
+            setting on later visits.
         </td>
     </tr>
     <tr>
