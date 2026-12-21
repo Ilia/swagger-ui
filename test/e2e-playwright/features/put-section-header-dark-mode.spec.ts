@@ -75,10 +75,16 @@ test.describe("PUT section headers in dark mode", () => {
     const requestBodyHeader = put.locator(
       `.opblock-section-request-body ${HEADER}`
     )
-    await expect(requestBodyHeader).toHaveCSS(
-      "background-color",
-      "rgb(66, 40, 28)"
-    )
+    // Try it out is on now: every header keeps the colour and its text.
+    for (const h of [header, responsesHeader, requestBodyHeader]) {
+      await expect(h).toHaveCSS("background-color", "rgb(66, 40, 28)")
+    }
+    for (const name of ["Parameters", "Responses"] as const) {
+      expect(
+        await contrastOn(texts[name].first(), HEADER),
+        `${name} (Try it out on)`
+      ).toBeGreaterThanOrEqual(MIN_CONTRAST)
+    }
     expect(
       await contrastOn(requestBodyHeader.locator("h4").first(), HEADER),
       "Request body"
