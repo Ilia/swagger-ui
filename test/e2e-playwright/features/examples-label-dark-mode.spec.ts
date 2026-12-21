@@ -6,11 +6,24 @@ import type { Page } from "@playwright/test"
 
 const MIN_CONTRAST = 4.5
 const LABEL = ".examples-select__section-label"
-const DOCUMENT =
-  "/?url=/documents/features/examples-label-dark-mode.openapi.yaml"
+const DOCUMENT_URL = "/documents/features/examples-label-dark-mode.openapi.yaml"
+const DOCUMENT = `/?url=${DOCUMENT_URL}`
 
 // 11 request bodies and 1 parameter row.
 const LABEL_COUNT = 12
+const OPERATION_COUNT = 11
+const SUBMIT_METHODS = [
+  "get",
+  "put",
+  "post",
+  "delete",
+  "options",
+  "head",
+  "patch",
+  "trace",
+  "query",
+  "COPY",
+]
 
 type LabelStyle = {
   operation: string
@@ -53,8 +66,32 @@ const readLabels = (page: Page): Promise<LabelStyle[]> =>
     })
   })
 
+// COPY is a custom method: its Try it out button is disabled unless the exact
+// token is in supportedSubmitMethods, so start Swagger UI again with it.
+const enableCopyTryItOut = async (page: Page) => {
+  await page.evaluate(
+    ({ url, supportedSubmitMethods }) => {
+      const win = window as unknown as {
+        ui: unknown
+        SwaggerUIBundle: {
+          (options: Record<string, unknown>): unknown
+          presets: { apis: unknown }
+        }
+      }
+      win.ui = win.SwaggerUIBundle({
+        url,
+        dom_id: "#swagger-ui",
+        presets: [win.SwaggerUIBundle.presets.apis],
+        supportedSubmitMethods,
+      })
+    },
+    { url: DOCUMENT_URL, supportedSubmitMethods: SUBMIT_METHODS }
+  )
+}
+
 const expandAll = async (page: Page) => {
   const summaries = page.locator(".opblock-summary-control")
+  await expect(summaries).toHaveCount(OPERATION_COUNT)
   for (const summary of await summaries.all()) {
     await summary.click()
   }
@@ -81,12 +118,19 @@ test.describe("Examples label: dark mode", () => {
     await page.evaluate(() =>
       document.documentElement.classList.add("dark-mode")
     )
+    await enableCopyTryItOut(page)
     await expandAll(page)
     await expectReadable(page, "try it out off")
 
-    for (const button of await page.locator(".try-out__btn").all()) {
+    const tryOut = page.locator(".try-out__btn")
+    await expect(tryOut).toHaveCount(OPERATION_COUNT)
+    for (const button of await tryOut.all()) {
+      await expect(button).toBeEnabled()
       await button.click()
     }
+    await expect(page.locator(".try-out__btn.cancel")).toHaveCount(
+      OPERATION_COUNT
+    )
     await expect(page.locator(LABEL)).toHaveCount(LABEL_COUNT)
     await expectReadable(page, "try it out on")
   })
