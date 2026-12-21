@@ -54,12 +54,9 @@ describe("DarkModeToggle Component", () => {
   let wrapper
 
   const mountToggle = (props) => {
-    const root = document.createElement("div")
-    root.className = "swagger-ui"
     const layout = document.createElement("section")
     layout.className = "swagger-ui swagger-container"
-    root.appendChild(layout)
-    mountNode.appendChild(root)
+    mountNode.appendChild(layout)
     wrapper = mount(<DarkModeToggle {...props} />, { attachTo: layout })
     return wrapper
   }
@@ -74,6 +71,7 @@ describe("DarkModeToggle Component", () => {
     wrapper?.unmount()
     mountNode.remove()
     document.documentElement.classList.remove("dark-mode")
+    document.body.classList.remove("swagger-ui", "dark-mode")
     jest.restoreAllMocks()
     localStorage.clear()
   })
@@ -119,6 +117,42 @@ describe("DarkModeToggle Component", () => {
       expect(document.documentElement.classList.contains("dark-mode")).toBe(
         false
       )
+    })
+  })
+
+  describe("where the class goes", () => {
+    it("keeps the class on the mount element when the mount element has `.swagger-ui`", () => {
+      mountNode.classList.add("swagger-ui")
+      setOsDark(false)
+      mountToggle(createProps())
+
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      wrapper.setProps({})
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+      expect(document.body.classList.contains("dark-mode")).toBe(false)
+    })
+
+    it("never reaches <html> when <body> has `.swagger-ui`", () => {
+      document.body.classList.add("swagger-ui")
+      setOsDark(true)
+      mountToggle(createProps())
+
+      const expectMode = (dark) => {
+        expect(document.documentElement.classList.contains("dark-mode")).toBe(
+          false
+        )
+        expect(document.body.classList.contains("dark-mode")).toBe(false)
+        expect(mountNode.classList.contains("dark-mode")).toBe(dark)
+      }
+
+      expectMode(true)
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      wrapper.setProps({})
+      expectMode(false)
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      wrapper.setProps({})
+      expectMode(true)
     })
   })
 
@@ -306,12 +340,9 @@ describe("DarkModeToggle Component", () => {
     // A second instance: its own mount element and, with `createProps`, its own store.
     const mountSecond = (props) => {
       nodeB = document.createElement("div")
-      const root = document.createElement("div")
-      root.className = "swagger-ui"
       const layout = document.createElement("section")
       layout.className = "swagger-ui swagger-container"
-      root.appendChild(layout)
-      nodeB.appendChild(root)
+      nodeB.appendChild(layout)
       document.body.appendChild(nodeB)
       wrapperB = mount(<DarkModeToggle {...props} />, { attachTo: layout })
       wrapperB.setProps({})

@@ -81,8 +81,10 @@ Tailwind output is isolated. These rules are enforced on the built CSS by
   Tailwind-styled components goes through plugins and `wrapComponents`.
 - **Static class names.** The scanner (`@source` = `src/`) only sees literal strings. Variants
   come from static maps, never from string building.
-- **Dark mode.** The `dark:` variant targets `.dark-mode`, the class the standalone top bar sets
-  on `<html>` ([standalone](../../standalone/SPEC.md)).
+- **Dark mode.** The `dark:` variant (`src/style/tailwind.css`, `&:where(.dark-mode, .dark-mode *)`)
+  targets `.dark-mode`. The standalone top bar's toggle sets that class on the element Swagger UI is
+  mounted in ([standalone](../../standalone/SPEC.md)); a host may set it on any ancestor of
+  `.swagger-ui` itself, `<html>` included.
 - **Browser floor.** Tailwind v4 needs Safari 16.4, Chrome 111, and Firefox 128 for these
   utilities to apply. That is narrower than the SCSS targets (`.browserslistrc`).
 
