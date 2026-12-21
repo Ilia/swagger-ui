@@ -8,7 +8,7 @@ const COULD_NOT_RENDER = "Could not render"
 // Logged on every page load, with a `schema: {}` parameter too (see
 // /schema-empty), so it is not caused by a boolean schema.
 const PAGE_LOAD_NOISE =
-  /^Warning: You are importing createRoot from "react-dom"/
+  'Warning: You are importing createRoot from "react-dom" which is not supported. You should instead import it from "react-dom/client".'
 
 test.describe("OpenAPI 3.1 parameter with a boolean schema", () => {
   let consoleErrors: string[]
@@ -16,7 +16,7 @@ test.describe("OpenAPI 3.1 parameter with a boolean schema", () => {
   test.beforeEach(async ({ page }) => {
     consoleErrors = []
     page.on("console", (message) => {
-      if (message.type() === "error" && !PAGE_LOAD_NOISE.test(message.text()))
+      if (message.type() === "error" && message.text() !== PAGE_LOAD_NOISE)
         consoleErrors.push(message.text())
     })
     await page.goto(
@@ -40,16 +40,16 @@ test.describe("OpenAPI 3.1 parameter with a boolean schema", () => {
       const opblock = await openOperation(page, path)
       const row = opblock.locator('tr[data-param-name="anything"]')
 
-      await expect(row.locator("input")).toBeVisible()
+      await expect(row.locator('input[type="text"]')).toBeVisible()
       await expect(page.getByText(COULD_NOT_RENDER)).toHaveCount(0)
 
       await opblock.locator(".try-out__btn").click()
 
-      await expect(row.locator("input")).toBeVisible()
+      await expect(row.locator('input[type="text"]')).toBeVisible()
       await expect(page.getByText(COULD_NOT_RENDER)).toHaveCount(0)
       expect(consoleErrors).toEqual([])
 
-      await row.locator("input").fill("hello")
+      await row.locator('input[type="text"]').fill("hello")
       await opblock.locator(".execute").click()
 
       await expect(opblock.locator(".request-url pre")).toHaveText(
