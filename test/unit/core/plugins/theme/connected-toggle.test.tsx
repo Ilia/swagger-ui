@@ -1,0 +1,110 @@
+/**
+ * @prettier
+ */
+import React from "react"
+import { createRoot, Root } from "react-dom/client"
+import { act } from "react-dom/test-utils"
+
+import System from "core/system"
+import ViewPlugin from "core/plugins/view"
+import ThemePlugin from "core/plugins/theme"
+import DarkModeToggle from "standalone/plugins/top-bar/components/DarkModeToggle"
+
+jest.mock("standalone/plugins/top-bar/assets/lightbulb.svg", () => () => (
+  <div>LightBulb</div>
+))
+jest.mock("standalone/plugins/top-bar/assets/lightbulb-off.svg", () => () => (
+  <div>LightBulbOff</div>
+))
+
+type Props = {
+  getComponent: (name: string, container?: boolean) => React.ComponentType
+}
+
+const setOsDark = (matches: boolean) => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: jest.fn().mockImplementation((query) => ({ matches, media: query })),
+  })
+}
+
+// As in the standalone top bar: the toggle is a container, so it reads and
+// writes the theme state, and sets the class in its own componentDidMount,
+// before the wrapper's layout effect runs.
+const TestPlugin = () => ({
+  components: {
+    DarkModeToggle,
+    Topbar: ({ getComponent }: Props) => {
+      const Toggle = getComponent("DarkModeToggle", true)
+      return <Toggle />
+    },
+    App: ({ getComponent }: Props) => {
+      const Topbar = getComponent("Topbar", true)
+      return (
+        <div className="swagger-ui">
+          <Topbar />
+        </div>
+      )
+    },
+  },
+})
+
+describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
+  let mountNode: HTMLElement
+  let root: Root | undefined
+
+  const render = async (osDark: boolean, theme: { defaultMode?: string }) => {
+    setOsDark(osDark)
+    const system = new System({
+      plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+    })
+    system.setConfigs({ theme })
+    const App = system.getSystem().getComponent("App", "root")
+    root = createRoot(mountNode)
+    await act(async () => {
+      root!.render(<App />)
+    })
+  }
+  const isDark = () => mountNode.classList.contains("dark-mode")
+
+  beforeAll(() => {
+    ;(
+      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true
+  })
+
+  beforeEach(() => {
+    mountNode = document.createElement("div")
+    mountNode.id = "swagger-ui"
+    document.body.appendChild(mountNode)
+  })
+
+  afterEach(async () => {
+    if (root) await act(async () => root!.unmount())
+    root = undefined
+    mountNode.remove()
+  })
+
+  for (const [theme, osDark] of [
+    [{}, true],
+    [{ defaultMode: "dark" }, false],
+    [{ defaultMode: "system" }, true],
+  ] as Array<[{ defaultMode?: string }, boolean]>) {
+    it(`removes the class the toggle set when unmounted: ${JSON.stringify(theme)}, OS ${osDark ? "dark" : "light"}`, async () => {
+      await render(osDark, theme)
+      expect(isDark()).toBe(true)
+
+      await act(async () => root!.unmount())
+      root = undefined
+      expect(isDark()).toBe(false)
+    })
+  }
+
+  it("keeps a class the host had when the toggle resolves light", async () => {
+    mountNode.classList.add("dark-mode")
+    await render(false, { defaultMode: "light" })
+    // the toggle's own write wins in standalone
+    expect(isDark()).toBe(false)
+  })
+})

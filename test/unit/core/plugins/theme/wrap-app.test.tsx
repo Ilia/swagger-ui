@@ -283,6 +283,50 @@ describe("theme plugin: App wrapper", () => {
     })
   })
 
+  describe("a class a child set while mounting (the standalone toggle)", () => {
+    class Toggle extends React.Component<ReturnType<typeof createProps>> {
+      componentDidMount() {
+        this.props.themeActions.setDarkMode(true)
+        document.getElementById("swagger-ui")!.classList.add("dark-mode")
+      }
+      render() {
+        return <div className="swagger-ui" />
+      }
+    }
+
+    it("is removed on unmount", () => {
+      mountApp(createProps({ theme: {} }), Toggle)
+      expect(isDark()).toBe(true)
+
+      wrapper!.unmount()
+      expect(isDark()).toBe(false)
+    })
+  })
+
+  describe("replacing the App in the same host", () => {
+    it("leaves the replacement dark", async () => {
+      ;(
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = true
+      const Wrapped = wrapApp(Plain)
+      const props = createProps({ theme: { defaultMode: "dark" } })
+      const root = createRoot(mountNode)
+      await act(async () => {
+        root.render(<Wrapped key="a" {...props} />)
+      })
+      expect(isDark()).toBe(true)
+
+      await act(async () => {
+        root.render(<Wrapped key="b" {...props} />)
+      })
+      expect(props.themeSelectors.isDarkMode()).toBe(true)
+      expect(isDark()).toBe(true)
+
+      await act(async () => root.unmount())
+      expect(isDark()).toBe(false)
+    })
+  })
+
   describe("in another document (same-origin iframe)", () => {
     let iframe: HTMLIFrameElement
 

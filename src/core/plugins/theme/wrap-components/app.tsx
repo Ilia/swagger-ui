@@ -1,7 +1,7 @@
 /**
  * @prettier
  */
-import React, { useEffect, useLayoutEffect, useRef } from "react"
+import React, { useLayoutEffect, useRef } from "react"
 
 type Component = React.ComponentType<Record<string, unknown>>
 
@@ -28,7 +28,9 @@ const ThemeAppWrapper = (Original: Component) => {
   const ThemeApp = (props: ThemeAppProps) => {
     const { themeSelectors, themeActions, getConfigs } = props
     const ref = useRef<HTMLSpanElement>(null)
-    // The class is the wrapper's to remove only if the wrapper added it.
+    // The class is Swagger UI's to remove if the wrapper added it, or if the
+    // theme state was set during this mount (by the toggle, which adds the class
+    // in its own componentDidMount). One the host had before stays the host's.
     const ownsClass = useRef(false)
     // The mode the wrapper itself dispatched: the re-run that follows its own
     // dispatch must not write again, or it would overwrite a toggle that
@@ -61,18 +63,26 @@ const ThemeAppWrapper = (Original: Component) => {
       } else {
         dispatched.current = undefined
       }
+      // Set while mounting by a child: not before this App rendered, and not
+      // by this wrapper.
+      const setByChild =
+        current !== undefined &&
+        isDarkMode === undefined &&
+        dispatched.current === undefined
       const parent = ref.current?.parentElement
       if (parent && !isHostRoot(parent)) {
         const had = parent.classList.contains("dark-mode")
         parent.classList.toggle("dark-mode", value)
-        if (value && !had) ownsClass.current = true
+        if (value && (!had || setByChild)) ownsClass.current = true
         if (!value) ownsClass.current = false
       }
     }, [isDarkMode])
 
     // Separate from the mode effect: React detaches `ref.current` before
-    // passive cleanups run, so the parent is captured when this effect runs.
-    useEffect(() => {
+    // cleanups run, so the parent is captured when this effect runs. A layout
+    // effect, so that when a new App replaces this one in the same host, this
+    // cleanup runs before the new App's layout effect adds the class again.
+    useLayoutEffect(() => {
       const parent = ref.current?.parentElement
       return () => {
         if (parent && ownsClass.current && !isHostRoot(parent)) {
