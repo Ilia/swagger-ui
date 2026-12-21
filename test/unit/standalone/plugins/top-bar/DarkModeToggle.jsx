@@ -144,4 +144,48 @@ describe("DarkModeToggle Component", () => {
       expect(mountNode.classList.contains("dark-mode")).toBe(true)
     })
   })
+
+  describe("rendered without the theme props (custom top bar)", () => {
+    const pressed = () =>
+      wrapper.find(".dark-mode-toggle button").prop("aria-pressed")
+    const label = () =>
+      wrapper.find(".dark-mode-toggle button").prop("aria-label")
+    const htmlIsDark = () =>
+      document.documentElement.classList.contains("dark-mode")
+
+    it("does not throw and starts dark when the OS is dark", () => {
+      setOsDark(true)
+
+      expect(() => mountToggle({})).not.toThrow()
+      wrapper.update()
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+      expect(htmlIsDark()).toBe(false)
+      expect(pressed()).toBe(true)
+      expect(label()).toBe("Switch to light mode")
+    })
+
+    it("starts light when the OS is light and flips on each click", () => {
+      setOsDark(false)
+      mountToggle({})
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+      expect(pressed()).toBe(false)
+      expect(label()).toBe("Switch to dark mode")
+
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      wrapper.update()
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+      expect(pressed()).toBe(true)
+      expect(label()).toBe("Switch to light mode")
+      expect(htmlIsDark()).toBe(false)
+
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      wrapper.update()
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+      expect(pressed()).toBe(false)
+      expect(label()).toBe("Switch to dark mode")
+      expect(htmlIsDark()).toBe(false)
+    })
+  })
 })
