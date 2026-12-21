@@ -29,18 +29,45 @@ describe("DarkModeToggle Component", () => {
     })
   })
 
-  it("toggles the dark class on the html element and switches icons on click", () => {
-    const wrapper = mount(<DarkModeToggle />)
-    const htmlElement = document.documentElement
+  describe("when mounted inside a Swagger UI container", () => {
+    let mountNode
+    let wrapper
 
-    expect(htmlElement.classList.contains("dark-mode")).toBe(false)
+    beforeEach(() => {
+      mountNode = document.createElement("div")
+      mountNode.id = "swagger-ui"
+      const root = document.createElement("div")
+      root.className = "swagger-ui"
+      const layout = document.createElement("section")
+      layout.className = "swagger-ui swagger-container"
+      root.appendChild(layout)
+      mountNode.appendChild(root)
+      document.body.appendChild(mountNode)
+      wrapper = mount(<DarkModeToggle />, { attachTo: layout })
+    })
 
-    wrapper.find(".dark-mode-toggle button").simulate("click")
+    afterEach(() => {
+      wrapper.unmount()
+      mountNode.remove()
+      document.documentElement.classList.remove("dark-mode")
+    })
 
-    expect(htmlElement.classList.contains("dark-mode")).toBe(true)
+    it("toggles the dark class on the mount element and switches icons on click", () => {
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
 
-    wrapper.find(".dark-mode-toggle button").simulate("click")
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
 
-    expect(htmlElement.classList.contains("dark-mode")).toBe(false)
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+    })
+
+    it("never touches the <html> element", () => {
+      wrapper.find(".dark-mode-toggle button").simulate("click")
+
+      expect(document.documentElement.classList.contains("dark-mode")).toBe(
+        false
+      )
+    })
   })
 })
