@@ -18,6 +18,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Use Node.js
         uses: actions/setup-node@v7
@@ -38,6 +40,12 @@ jobs:
       - name: Lint code for errors only
         run: npm run lint-errors
 
+      - name: Lint styles
+        run: npm run lint-styles
+
+      - name: Type-check source
+        run: npm run type-check
+
       - name: Type-check Playwright tests
         run: npm run e2e:typecheck
 
@@ -51,6 +59,38 @@ jobs:
 
       - name: Test build artifacts
         run: npm run test:artifact
+
+      - name: Check commit messages
+        if: github.event_name == 'pull_request'
+        run: npx commitlint --from "$BASE" --to "$HEAD" --verbose
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+      # dist/index.css is the hand-written host page style; every other dist/ file changes only in releases
+      - name: Check no built files are committed
+        if: github.event_name == 'pull_request'
+        run: |
+          files=$(git diff --name-only "$BASE...$HEAD" -- dist | grep -vx dist/index.css || true)
+          if [ -n "$files" ]; then echo "::error::Built files changed: $files"; exit 1; fi
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+      # This fork stays private to its owner: a mention of the parent organisation in a PR links back to it
+      - name: Check PR text does not mention the upstream organisation
+        if: github.event_name == 'pull_request'
+        run: |
+          if printf '%s\n%s' "$TITLE" "$BODY" | grep -qi 'swagger-api'; then
+            echo "::error::PR title or body mentions swagger-api"; exit 1
+          fi
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+
+      - name: Audit production dependencies (warning only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
 
   e2e-tests:
     runs-on: ubuntu-latest
@@ -103,3 +143,48 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Contrast, focus, host page leaks and render crashes, light and dark, against the PR's base.
+  # Both builds are checked on the same runner, so NEW lists only what this PR introduced.
+  dark-mode-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Cache Node Modules
+        uses: actions/cache@v6
+        id: cache-primes
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.cache-primes.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Install the check and Chromium
+        working-directory: test/dark-mode-check
+        run: npm ci && npx playwright install --with-deps chromium
+
+      - name: Baseline from the base branch
+        run: |
+          git restore --source="$BASE" --worktree -- src dist/index.css
+          npm run build
+          node test/dark-mode-check/check.mjs "$PWD/dist" --save-baseline
+          git restore --source=HEAD --worktree -- src dist/index.css
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+
+      - name: Check this PR
+        run: |
+          npm run build
+          node test/dark-mode-check/check.mjs "$PWD/dist"

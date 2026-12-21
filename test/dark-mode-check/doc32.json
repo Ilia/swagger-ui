@@ -1,0 +1,459 @@
+{
+ "openapi": "3.2.0",
+ "$self": "https://mk-self.test/api.json",
+ "info": {
+  "title": "3.2",
+  "version": "1",
+  "summary": "mk-infosummary"
+ },
+ "servers": [
+  {
+   "url": "/api",
+   "name": "mk-servername",
+   "description": "local"
+  }
+ ],
+ "tags": [
+  {
+   "name": "parent-tag",
+   "summary": "mk-tagsummary",
+   "kind": "mk-tagkind",
+   "description": "parent"
+  },
+  {
+   "name": "child-tag",
+   "summary": "mk-childsummary",
+   "parent": "parent-tag",
+   "kind": "nav"
+  }
+ ],
+ "paths": {
+  "/params": {
+   "get": {
+    "tags": [
+     "child-tag"
+    ],
+    "summary": "params",
+    "parameters": [
+     {
+      "name": "mk-querystring",
+      "in": "querystring",
+      "description": "whole query",
+      "content": {
+       "application/x-www-form-urlencoded": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer",
+           "example": 7
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "name": "mk-cookie",
+      "in": "cookie",
+      "style": "cookie",
+      "description": "cookie style",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "mk-allowres",
+      "in": "header",
+      "allowReserved": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/stream": {
+   "get": {
+    "tags": [
+     "child-tag"
+    ],
+    "summary": "stream",
+    "responses": {
+     "200": {
+      "summary": "mk-respsummary",
+      "description": "events",
+      "content": {
+       "text/event-stream": {
+        "itemSchema": {
+         "type": "object",
+         "title": "mk-itemschema",
+         "properties": {
+          "data": {
+           "type": "string",
+           "example": "hi"
+          }
+         }
+        }
+       },
+       "application/jsonl": {
+        "itemSchema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer",
+           "example": 7
+          }
+         }
+        }
+       },
+       "application/json-seq": {
+        "itemSchema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer",
+           "example": 7
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "summary": "mk-nodesc"
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "child-tag"
+    ],
+    "summary": "multi",
+    "requestBody": {
+     "content": {
+      "multipart/mixed": {
+       "itemSchema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "example": 7
+         }
+        }
+       },
+       "prefixEncoding": [
+        {
+         "contentType": "application/json"
+        }
+       ],
+       "itemEncoding": {
+        "contentType": "image/png"
+       }
+      },
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "a": {
+          "type": "object",
+          "properties": {
+           "b": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       },
+       "encoding": {
+        "a": {
+         "contentType": "multipart/mixed",
+         "encoding": {
+          "b": {
+           "contentType": "text/plain"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/examples": {
+   "post": {
+    "tags": [
+     "child-tag"
+    ],
+    "summary": "examples",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "example": 7
+         }
+        }
+       },
+       "examples": {
+        "d": {
+         "summary": "mk-exsummary",
+         "dataValue": {
+          "v": "mk-datavalue"
+         }
+        },
+        "s": {
+         "summary": "ser",
+         "serializedValue": "{\"v\":\"mk-serialized\"}"
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer",
+           "example": 7
+          }
+         }
+        },
+        "examples": {
+         "d": {
+          "dataValue": {
+           "v": "mk-respdata"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/ref": {
+   "get": {
+    "tags": [
+     "child-tag"
+    ],
+    "summary": "ref",
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "$ref": "#/components/mediaTypes/MT"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/m": {
+   "query": {
+    "tags": [
+     "child-tag"
+    ],
+    "summary": "query",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "example": 7
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   },
+   "additionalOperations": {
+    "COPY": {
+     "tags": [
+      "child-tag"
+     ],
+     "summary": "copy",
+     "parameters": [
+      {
+       "name": "p",
+       "in": "query",
+       "required": true,
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "responses": {
+      "200": {
+       "description": "ok"
+      }
+     }
+    },
+    "Search-Pets": {
+     "tags": [
+      "child-tag"
+     ],
+     "summary": "long",
+     "deprecated": true,
+     "responses": {
+      "200": {
+       "description": "ok"
+      }
+     }
+    }
+   }
+  },
+  "/uri": {
+   "get": {
+    "tags": [
+     "child-tag"
+    ],
+    "summary": "uri security",
+    "security": [
+     {
+      "#/components/securitySchemes/dep": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "mediaTypes": {
+   "MT": {
+    "schema": {
+     "type": "object",
+     "title": "mk-mediatyperef",
+     "properties": {
+      "z": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "Animal": {
+    "type": "object",
+    "title": "Animal",
+    "oneOf": [
+     {
+      "$ref": "#/components/schemas/Cat"
+     }
+    ],
+    "discriminator": {
+     "propertyName": "kind",
+     "mapping": {
+      "cat": "#/components/schemas/Cat"
+     },
+     "defaultMapping": "mk-defaultmapping"
+    },
+    "properties": {
+     "kind": {
+      "type": "string"
+     }
+    }
+   },
+   "Cat": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     }
+    }
+   },
+   "Xml": {
+    "type": "object",
+    "xml": {
+     "name": "x",
+     "nodeType": "mk-nodetype"
+    },
+    "properties": {
+     "t": {
+      "type": "string",
+      "xml": {
+       "nodeType": "text"
+      }
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "dep": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X",
+    "deprecated": true,
+    "description": "mk-depscheme"
+   },
+   "dev": {
+    "type": "oauth2",
+    "oauth2MetadataUrl": "https://mk-metadata.test",
+    "flows": {
+     "deviceAuthorization": {
+      "deviceAuthorizationUrl": "https://mk-deviceurl.test",
+      "tokenUrl": "https://t.test",
+      "scopes": {
+       "s:1": "mk-devicescope"
+      }
+     }
+    }
+   },
+   "mix": {
+    "type": "oauth2",
+    "flows": {
+     "clientCredentials": {
+      "tokenUrl": "https://t.test",
+      "scopes": {
+       "s:2": "cc"
+      }
+     }
+    }
+   }
+  }
+ },
+ "security": [
+  {
+   "dep": [],
+   "dev": [
+    "s:1"
+   ],
+   "mix": [
+    "s:2"
+   ]
+  }
+ ]
+}
