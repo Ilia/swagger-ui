@@ -65,6 +65,9 @@ test.describe("TRACE operation colours", () => {
     const header = trace.locator(".opblock-section-header").first()
 
     await expect(header).toHaveCSS("background-color", "rgb(42, 46, 48)")
+    await expect(
+      trace.locator(".responses-wrapper .opblock-section-header")
+    ).toHaveCSS("background-color", "rgb(42, 46, 48)")
     await expect(trace).toHaveCSS("background-color", "rgb(34, 37, 39)")
     await expect(trace).toHaveCSS("border-color", "rgb(67, 75, 79)")
     await expect(trace.locator(".opblock-summary-method")).toHaveCSS(
