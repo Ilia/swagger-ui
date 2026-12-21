@@ -436,6 +436,10 @@
     @include mixins.method($color-custom-method);
   }
 
+  &.opblock-trace {
+    @include mixins.method($color-trace);
+  }
+
   &.opblock-deprecated {
     opacity: 0.6;
 

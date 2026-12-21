@@ -55,6 +55,7 @@ $color-disabled: #ebebeb !default;
 $color-options: #0d5aa7 !default;
 $color-query: #9d408a !default; // OAS 3.2 QUERY method
 $color-custom-method: #86751f !default; // OAS 3.2 additionalOperations custom methods
+$color-trace: $color-head !default; // TRACE shares HEAD's colour
 
 // Authorize
 
