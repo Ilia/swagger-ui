@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: Parameters with boolean schemas
+  version: 1.0.0
+paths:
+  /pets:
+    post:
+      parameters:
+        - name: anything
+          in: query
+          schema: true
+      responses:
+        "200":
+          description: ok
+  /content-true:
+    get:
+      parameters:
+        - name: anything
+          in: query
+          content:
+            application/json:
+              schema: true
+      responses:
+        "200":
+          description: ok
+  /schema-false:
+    get:
+      parameters:
+        - name: anything
+          in: query
+          schema: false
+      responses:
+        "200":
+          description: ok
+  /content-false:
+    get:
+      parameters:
+        - name: anything
+          in: query
+          content:
+            application/json:
+              schema: false
+      responses:
+        "200":
+          description: ok
+  /schema-empty:
+    get:
+      parameters:
+        - name: anything
+          in: query
+          schema: {}
+      responses:
+        "200":
+          description: ok

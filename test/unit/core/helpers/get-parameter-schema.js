@@ -2,7 +2,7 @@
  * @prettier
  */
 
-import { fromJS } from "immutable"
+import { fromJS, Map } from "immutable"
 import getParameterSchema from "../../../../src/core/utils/get-parameter-schema"
 
 describe("getParameterSchema", () => {
@@ -143,5 +143,30 @@ describe("getParameterSchema", () => {
       },
     })
     expect(result.parameterContentMediaType).toEqual(`application/json`)
+  })
+
+  describe("OpenAPI 3.1 boolean schemas", () => {
+    const param = (extra) => fromJS({ name: "anything", in: "query", ...extra })
+
+    it.each([
+      ["schema: true", { schema: true }, null],
+      ["schema: false", { schema: false }, null],
+      [
+        "content schema: true",
+        { content: { "application/json": { schema: true } } },
+        "application/json",
+      ],
+      [
+        "content schema: false",
+        { content: { "application/json": { schema: false } } },
+        "application/json",
+      ],
+    ])("should return an empty Map for %s", (_, extra, mediaType) => {
+      const result = getParameterSchema(param(extra), { isOAS3: true })
+
+      expect(Map.isMap(result.schema)).toBe(true)
+      expect(result.schema.size).toBe(0)
+      expect(result.parameterContentMediaType).toEqual(mediaType)
+    })
   })
 })
