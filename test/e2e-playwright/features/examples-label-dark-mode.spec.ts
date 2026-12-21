@@ -7,7 +7,6 @@ import type { Page } from "@playwright/test"
 const MIN_CONTRAST = 4.5
 const LABEL = ".examples-select__section-label"
 const DOCUMENT_URL = "/documents/features/examples-label-dark-mode.openapi.yaml"
-const DOCUMENT = `/?url=${DOCUMENT_URL}`
 
 // 11 request bodies and 1 parameter row.
 const LABEL_COUNT = 12
@@ -24,6 +23,17 @@ const SUBMIT_METHODS = [
   "query",
   "COPY",
 ]
+
+// COPY is a custom method: its Try it out button is disabled unless the exact
+// token is in supportedSubmitMethods. The test page enables query
+// configuration, so the dark test sets it there and Swagger UI mounts once.
+const query = (methods?: string[]) => {
+  const params = new URLSearchParams({ url: DOCUMENT_URL })
+  methods?.forEach((method, i) =>
+    params.set(`supportedSubmitMethods[${i}]`, method)
+  )
+  return `/?${params}`
+}
 
 type LabelStyle = {
   operation: string
@@ -66,29 +76,6 @@ const readLabels = (page: Page): Promise<LabelStyle[]> =>
     })
   })
 
-// COPY is a custom method: its Try it out button is disabled unless the exact
-// token is in supportedSubmitMethods, so start Swagger UI again with it.
-const enableCopyTryItOut = async (page: Page) => {
-  await page.evaluate(
-    ({ url, supportedSubmitMethods }) => {
-      const win = window as unknown as {
-        ui: unknown
-        SwaggerUIBundle: {
-          (options: Record<string, unknown>): unknown
-          presets: { apis: unknown }
-        }
-      }
-      win.ui = win.SwaggerUIBundle({
-        url,
-        dom_id: "#swagger-ui",
-        presets: [win.SwaggerUIBundle.presets.apis],
-        supportedSubmitMethods,
-      })
-    },
-    { url: DOCUMENT_URL, supportedSubmitMethods: SUBMIT_METHODS }
-  )
-}
-
 const expandAll = async (page: Page) => {
   const summaries = page.locator(".opblock-summary-control")
   await expect(summaries).toHaveCount(OPERATION_COUNT)
@@ -114,11 +101,10 @@ test.describe("Examples label: dark mode", () => {
   test("is readable in every operation, with Try it out off and on", async ({
     page,
   }) => {
-    await page.goto(DOCUMENT)
+    await page.goto(query(SUBMIT_METHODS))
     await page.evaluate(() =>
       document.documentElement.classList.add("dark-mode")
     )
-    await enableCopyTryItOut(page)
     await expandAll(page)
     await expectReadable(page, "try it out off")
 
@@ -136,7 +122,7 @@ test.describe("Examples label: dark mode", () => {
   })
 
   test("keeps its colour in light mode", async ({ page }) => {
-    await page.goto(DOCUMENT)
+    await page.goto(query())
     await expandAll(page)
     for (const label of await readLabels(page)) {
       expect
