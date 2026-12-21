@@ -53,6 +53,11 @@
       border: 2px solid $topbar-download-url-wrapper-element-border-color;
       border-radius: 4px 0 0 4px;
       outline: none;
+
+      &:focus-visible {
+        outline: 2px solid $dodger-blue;
+        outline-offset: -6px;
+      }
     }
 
     .select-label {
@@ -81,6 +86,11 @@
         border: 2px solid $topbar-download-url-wrapper-element-border-color;
         outline: none;
         box-shadow: none;
+
+        &:focus-visible {
+          outline: 2px solid $dodger-blue;
+          outline-offset: 2px;
+        }
       }
     }
 
