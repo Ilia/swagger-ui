@@ -7,7 +7,8 @@ import PropTypes from "prop-types"
 import LightBulb from "../assets/lightbulb.svg"
 import LightBulbOff from "../assets/lightbulb-off.svg"
 
-// The mode lives in the `theme` state (`isDarkMode`); the class on the mount element follows it.
+// The mode lives in the `theme` state (`isDarkMode`) when the container props are passed, and in the
+// component's own state when it is rendered without them. The class on the mount element follows it.
 class DarkModeToggle extends Component {
   static propTypes = {
     getConfigs: PropTypes.func,
@@ -18,6 +19,7 @@ class DarkModeToggle extends Component {
   constructor(props) {
     super(props)
     this.rootRef = React.createRef()
+    this.state = { isDarkMode: undefined }
     this.toggleIsDarkMode = this.toggleIsDarkMode.bind(this)
   }
 
@@ -39,10 +41,29 @@ class DarkModeToggle extends Component {
     return window.matchMedia("(prefers-color-scheme: dark)").matches
   }
 
-  componentDidMount() {
+  // `getComponent("DarkModeToggle")` without the container flag passes no props.
+  hasThemeState() {
     const { themeActions, themeSelectors } = this.props
-    if (themeSelectors.isDarkMode() === undefined) {
-      themeActions.setDarkMode(this.getDefaultIsDarkMode())
+    return (
+      typeof themeSelectors?.isDarkMode === "function" &&
+      typeof themeActions?.setDarkMode === "function"
+    )
+  }
+
+  isDarkMode() {
+    return this.hasThemeState()
+      ? this.props.themeSelectors.isDarkMode()
+      : this.state.isDarkMode
+  }
+
+  setDarkMode(value) {
+    if (this.hasThemeState()) this.props.themeActions.setDarkMode(value)
+    else this.setState({ isDarkMode: Boolean(value) })
+  }
+
+  componentDidMount() {
+    if (this.isDarkMode() === undefined) {
+      this.setDarkMode(this.getDefaultIsDarkMode())
     }
     this.syncMountElement()
   }
@@ -54,17 +75,16 @@ class DarkModeToggle extends Component {
   syncMountElement() {
     this.getMountElement()?.classList.toggle(
       "dark-mode",
-      Boolean(this.props.themeSelectors.isDarkMode())
+      Boolean(this.isDarkMode())
     )
   }
 
   toggleIsDarkMode() {
-    const { themeActions, themeSelectors } = this.props
-    themeActions.setDarkMode(!themeSelectors.isDarkMode())
+    this.setDarkMode(!this.isDarkMode())
   }
 
   render() {
-    const isDarkMode = Boolean(this.props.themeSelectors.isDarkMode())
+    const isDarkMode = Boolean(this.isDarkMode())
     const label = isDarkMode ? "Switch to light mode" : "Switch to dark mode"
 
     return (
