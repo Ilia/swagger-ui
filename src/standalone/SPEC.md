@@ -33,7 +33,9 @@ The preset contains:
 
 - **Dark mode is driven only from here.** The toggle sets `dark-mode` on the element Swagger UI is
   mounted in (the parent of the outermost `.swagger-ui`), never on `<html>`, so the host page keeps
-  its own colours. It starts from `prefers-color-scheme` and follows clicks. The dark-mode styles
+  its own colours. The mode lives in the `theme` state (`isDarkMode`, `setDarkMode`); the class follows it.
+  It starts from the `theme.defaultMode` option (`system`, the default, reads
+  `prefers-color-scheme`; `light` and `dark` ignore it) and then follows clicks. The dark-mode styles
   ship in the core CSS (`src/style/_dark-mode.scss`) under
   `:is(.dark-mode, html.dark-mode) .swagger-ui`, so embedders who don't use this preset get dark
   mode only if they set that class themselves, on `<html>` or on the mount element. The shipped
