@@ -21,7 +21,9 @@ const stall = async (
   { mode, sample }: { mode?: "light"; sample?: boolean } = {}
 ) => {
   const held: Route[] = []
+  let released = false
   await page.route(/\/swagger-ui-(bundle|standalone-preset)\.js$/, (route) => {
+    if (released) return route.continue()
     held.push(route)
   })
   if (sample) {
@@ -49,10 +51,16 @@ const stall = async (
     await page.evaluate(() => {
       ;(window as unknown as Win).__bodyBg.length = 0
     })
+    // Both sampled tests run on a dark OS: wait for the sampler to see a frame
+    // before the scripts are released.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as Win).__bodyBg))
+      .toEqual([DARK])
   }
 
   return async () => {
-    await Promise.all(held.map((route) => route.continue()))
+    released = true
+    while (held.length) await held.pop()!.continue()
     await page.unroute(/\/swagger-ui-(bundle|standalone-preset)\.js$/)
     await expect(page.locator(".swagger-ui").first()).toBeVisible()
   }

@@ -190,7 +190,7 @@ Using `StandalonePreset` will render `TopBar` and `ValidatorBadge` as well.
 </html>
 ```
 
-The shipped `index.html` (in `dist`, `swagger-ui-dist` and the Docker image) loads `index.css`, which paints the page dark while the scripts load when the operating system is set to dark. A page you write yourself doesn't get this. To add it with `StandalonePreset`, whose top bar sets the `dark-mode` class, put both rules below in your page's CSS, with your mount element's id in place of `swagger-ui`. The mount element must be a direct child of `body` with nothing between its tags, not even a space or a line break.
+The shipped `index.html` loads `index.css`, which paints the page dark while the scripts load when the operating system is dark. A page you write yourself doesn't get this. To add it, put both rules below in your CSS, with your mount element's id in place of `swagger-ui`. With only the second, a dark page turns light around the interface once Swagger UI starts. The mount element must be a direct child of `body` with nothing between its tags, not even a space or a line break. The `StandalonePreset` top bar must set the `dark-mode` class on it, which the `5.11.0` example above is too old to do.
 
 ```css
 body:has(> #swagger-ui.dark-mode) {
@@ -204,7 +204,7 @@ body:has(> #swagger-ui.dark-mode) {
 }
 ```
 
-Before the scripts run, the page can only follow the operating system: a page set to light (`theme.defaultMode: "light"` or the toggle) is briefly dark on a dark system, and a page set to dark is briefly light on a light system. Browsers without `:has()` ignore both rules.
+Before the scripts run, the page can only follow the operating system: a page set to light is briefly dark on a dark system, and a page set to dark is briefly light on a light system. Browsers without `:has()` ignore both rules.
 
 See [unpkg's main page](https://unpkg.com/) for more information on how to use unpkg.
 
