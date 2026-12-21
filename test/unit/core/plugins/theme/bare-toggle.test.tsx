@@ -29,6 +29,13 @@ const setOsDark = (matches: boolean) => {
   })
 }
 
+// Throws a pending promise while `pending` is set, as a lazy component does.
+let pending: Promise<void> | undefined
+const Suspender = () => {
+  if (pending) throw pending
+  return null
+}
+
 // A custom top bar that renders the bare `getComponent("DarkModeToggle")`: no
 // theme props, so the toggle keeps its own state. The Topbar is a container, so
 // it re-renders on every store change, as in a real custom top bar.
@@ -52,7 +59,7 @@ const TestPlugin = () => ({
 
 describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
   let mountNode: HTMLElement
-  let root: Root
+  let root: Root | undefined
 
   const render = async (osDark: boolean, mode: string) => {
     setOsDark(osDark)
@@ -63,7 +70,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
     const App = system.getSystem().getComponent("App", "root")
     root = createRoot(mountNode)
     await act(async () => {
-      root.render(<App />)
+      root!.render(<App />)
     })
   }
   const button = () => mountNode.querySelector("button") as HTMLButtonElement
@@ -79,10 +86,13 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
     mountNode = document.createElement("div")
     mountNode.id = "swagger-ui"
     document.body.appendChild(mountNode)
+    localStorage.clear()
+    pending = undefined
   })
 
   afterEach(async () => {
-    await act(async () => root.unmount())
+    if (root) await act(async () => root!.unmount())
+    root = undefined
     mountNode.remove()
   })
 
@@ -102,4 +112,62 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
       expect(button().getAttribute("aria-pressed")).toBe(String(isDark()))
     })
   }
+
+  describe("after a Suspense hide and reveal", () => {
+    // [defaultMode, OS dark, clicks before the hide, shown before the hide]
+    for (const [mode, osDark, clicks, before] of [
+      ["dark", false, 0, false],
+      ["light", true, 0, true],
+      ["system", false, 1, true],
+    ] as Array<[string, boolean, number, boolean]>) {
+      for (const strict of [false, true]) {
+        it(`shows what it showed before the hide: mode ${mode}, OS ${osDark ? "dark" : "light"}, ${clicks} click${strict ? ", StrictMode" : ""}`, async () => {
+          setOsDark(osDark)
+          const system = new System({
+            plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+          })
+          system.setConfigs({ theme: { defaultMode: mode } })
+          const App = system.getSystem().getComponent("App", "root")
+          const tree = () => {
+            const suspense = (
+              <React.Suspense fallback={<b />}>
+                <App />
+                <Suspender />
+              </React.Suspense>
+            )
+            return strict ? (
+              <React.StrictMode>{suspense}</React.StrictMode>
+            ) : (
+              suspense
+            )
+          }
+          root = createRoot(mountNode)
+          await act(async () => root!.render(tree()))
+          for (let i = 0; i < clicks; i++)
+            await act(async () => button().click())
+          expect(isDark()).toBe(before)
+          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+
+          let resolve!: () => void
+          pending = new Promise<void>((r) => (resolve = r))
+          await act(async () => root!.render(tree()))
+          expect(mountNode.querySelector("b")).not.toBeNull()
+          expect(isDark()).toBe(false)
+
+          pending = undefined
+          await act(async () => {
+            resolve()
+            await Promise.resolve()
+          })
+          expect(mountNode.querySelector("b")).toBeNull()
+          expect(isDark()).toBe(before)
+          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+
+          await act(async () => root!.unmount())
+          root = undefined
+          expect(isDark()).toBe(false)
+        })
+      }
+    }
+  })
 })

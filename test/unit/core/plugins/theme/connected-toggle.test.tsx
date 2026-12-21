@@ -29,6 +29,13 @@ const setOsDark = (matches: boolean) => {
   })
 }
 
+// Throws a pending promise while `pending` is set, as a lazy component does.
+let pending: Promise<void> | undefined
+const Suspender = () => {
+  if (pending) throw pending
+  return null
+}
+
 // As in the standalone top bar: the toggle is a container, so it reads and
 // writes the theme state, and sets the class in its own componentDidMount,
 // before the wrapper's layout effect runs.
@@ -78,6 +85,7 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     mountNode = document.createElement("div")
     mountNode.id = "swagger-ui"
     document.body.appendChild(mountNode)
+    pending = undefined
   })
 
   afterEach(async () => {
@@ -154,5 +162,67 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     await act(async () => root!.unmount())
     root = undefined
     expect(isDark()).toBe(false)
+  })
+
+  describe("Suspense hide and reveal under StrictMode", () => {
+    const hideAndReveal = async (whileHidden?: (system: System) => void) => {
+      setOsDark(false)
+      const system = new System({
+        plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+      })
+      system.setConfigs({ theme: { defaultMode: "dark" } })
+      const App = system.getSystem().getComponent("App", "root")
+      const tree = () => (
+        <React.StrictMode>
+          <React.Suspense fallback={<b />}>
+            <App />
+            <Suspender />
+          </React.Suspense>
+        </React.StrictMode>
+      )
+      const pressed = () =>
+        mountNode.querySelector("button")!.getAttribute("aria-pressed")
+      root = createRoot(mountNode)
+      await act(async () => root!.render(tree()))
+      expect(isDark()).toBe(true)
+      expect(pressed()).toBe("true")
+
+      let resolve!: () => void
+      pending = new Promise<void>((r) => (resolve = r))
+      await act(async () => root!.render(tree()))
+      expect(mountNode.querySelector("b")).not.toBeNull()
+      expect(isDark()).toBe(false)
+      if (whileHidden) await act(async () => whileHidden(system))
+
+      pending = undefined
+      await act(async () => {
+        resolve()
+        await Promise.resolve()
+      })
+      expect(mountNode.querySelector("b")).toBeNull()
+      return pressed
+    }
+
+    it("keeps the page and the button in step after a Suspense hide and reveal", async () => {
+      const pressed = await hideAndReveal()
+      expect(isDark()).toBe(true)
+      expect(pressed()).toBe("true")
+
+      await act(async () => root!.unmount())
+      root = undefined
+      expect(isDark()).toBe(false)
+    })
+
+    it("shows a theme state changed while hidden", async () => {
+      const pressed = await hideAndReveal((system) =>
+        system.getSystem().themeActions.setDarkMode(false)
+      )
+      expect(isDark()).toBe(false)
+      expect(pressed()).toBe("false")
+
+      await act(async () => root!.unmount())
+      root = undefined
+      expect(isDark()).toBe(false)
+    })
   })
 })

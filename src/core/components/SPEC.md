@@ -38,9 +38,10 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
   rendered before it. The span's parent is the mount element: the `dom_id`/`domNode` element, or the element
   that contains `<SwaggerUI />`. The wrapper records whether that element had `dark-mode` when Swagger UI first
   rendered into it, sets the class from the theme state (resolved from `theme.defaultMode`: `dark`, `light`,
-  `system`) before first paint and on every layout effect, and restores the recorded state on cleanup. It
-  never writes on `<body>` or `<html>`, and while the state and the mode are both unset it leaves the class
-  alone.
+  `system`) before first paint and whenever the mode changes, puts back the class the element showed before a
+  Suspense hide or StrictMode replay when the mode is unchanged, and restores the recorded state on every
+  cleanup. It never writes on `<body>` or `<html>`, and while the state and the mode are both unset it leaves
+  the class alone.
 - **Lookup by name.** Components obtain one another through `getComponent(name)`, or
   `getComponent(name, true)` for a container mapped to the System, never through `import`. A
   missing name logs a warning and returns `null`, unless `{failSilently: true}` is passed.

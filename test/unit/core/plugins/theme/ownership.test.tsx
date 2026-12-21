@@ -43,7 +43,7 @@ describe("theme plugin: ownership of the class on the mount element", () => {
   let root: Root | undefined
   const realMatchMedia = window.matchMedia
 
-  const getApp = (
+  const getSystem = (
     theme: { defaultMode?: string },
     App: React.ComponentType = () => <div className="swagger-ui" />
   ) => {
@@ -51,8 +51,12 @@ describe("theme plugin: ownership of the class on the mount element", () => {
       plugins: [ViewPlugin, ThemePlugin, () => ({ components: { App } })],
     })
     system.setConfigs({ theme })
-    return system.getSystem().getComponent("App", "root")
+    return system
   }
+  const getApp = (...args: Parameters<typeof getSystem>) =>
+    getSystem(...args)
+      .getSystem()
+      .getComponent("App", "root")
   const isDark = () => host.classList.contains("dark-mode")
 
   beforeAll(() => {
@@ -105,6 +109,7 @@ describe("theme plugin: ownership of the class on the mount element", () => {
         await act(async () => root!.render(tree()))
         expect(host.querySelector(".swagger-ui")).not.toBeNull()
         expect(host.querySelector("b")).not.toBeNull()
+        expect(isDark()).toBe(false)
 
         pending = undefined
         await act(async () => {
@@ -146,5 +151,39 @@ describe("theme plugin: ownership of the class on the mount element", () => {
 
     await unmount()
     expect(isDark()).toBe(true)
+  })
+
+  it("shows a theme state changed while hidden", async () => {
+    setOsDark(false)
+    const system = getSystem({ defaultMode: "dark" })
+    const App = system.getSystem().getComponent("App", "root")
+    root = createRoot(host)
+    const tree = () => (
+      <React.StrictMode>
+        <React.Suspense fallback={<b />}>
+          <App />
+          <Suspender />
+        </React.Suspense>
+      </React.StrictMode>
+    )
+    await act(async () => root!.render(tree()))
+    expect(isDark()).toBe(true)
+
+    let resolve!: () => void
+    pending = new Promise<void>((r) => (resolve = r))
+    await act(async () => root!.render(tree()))
+    expect(host.querySelector("b")).not.toBeNull()
+    await act(async () => system.getSystem().themeActions.setDarkMode(false))
+
+    pending = undefined
+    await act(async () => {
+      resolve()
+      await Promise.resolve()
+    })
+    expect(host.querySelector("b")).toBeNull()
+    expect(isDark()).toBe(false)
+
+    await unmount()
+    expect(isDark()).toBe(false)
   })
 })

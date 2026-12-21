@@ -32,14 +32,16 @@ const resolve = (mode?: string) =>
  * Puts `dark-mode` on the mount element, the parent of a hidden span rendered
  * before the App. It records whether the element had the class before Swagger
  * UI rendered, sets the class from the theme state (else `theme.defaultMode`)
- * in every layout effect, and restores the recorded state on cleanup. With
- * the state and the mode both unset it leaves the class alone.
+ * on mount and when the mode changes, puts back what was shown on a Suspense
+ * reveal or StrictMode replay, and restores the recorded state on cleanup.
+ * With the state and the mode both unset it leaves the class alone.
  */
 const ThemeAppWrapper = (Original: Component) => {
   const ThemeApp = (props: ThemeAppProps) => {
     const { themeSelectors, themeActions, getConfigs } = props
     const span = useRef<HTMLSpanElement | null>(null)
     const hostHad = useRef<boolean>()
+    const last = useRef<{ effective: boolean | undefined; shown: boolean }>()
     // Rendered before the App, so its ref attaches before any child's
     // componentDidMount (the toggle's) can add the class. Only the first
     // attach records: a Suspense reveal or a ref replay must not.
@@ -64,8 +66,21 @@ const ThemeAppWrapper = (Original: Component) => {
       if (current === undefined) themeActions.setDarkMode(value)
       const parent = span.current?.parentElement
       if (!parent || isHostRoot(parent)) return
-      parent.classList.toggle("dark-mode", value)
-      return () => parent.classList.toggle("dark-mode", !!hostHad.current)
+      // A re-run with the mode unchanged is a Suspense reveal or a StrictMode
+      // replay: put back what was shown, so a toggle that keeps its own state
+      // (a bare DarkModeToggle) still matches the page.
+      const shown =
+        last.current && last.current.effective === effective
+          ? last.current.shown
+          : value
+      parent.classList.toggle("dark-mode", shown)
+      return () => {
+        last.current = {
+          effective,
+          shown: parent.classList.contains("dark-mode"),
+        }
+        parent.classList.toggle("dark-mode", !!hostHad.current)
+      }
     }, [effective])
 
     return (
