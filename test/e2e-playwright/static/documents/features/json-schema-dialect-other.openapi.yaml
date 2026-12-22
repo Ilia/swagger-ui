@@ -1,0 +1,9 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://example.com/other
+info:
+  title: JSON Schema dialect warning
+  version: 1.0.0
+  contact:
+    name: Support
+    url: https://example.com/contact
+paths: {}
