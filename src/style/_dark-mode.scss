@@ -571,6 +571,15 @@ $opblock_colors: (
         color: $neutral-20;
       }
 
+      // A parameter's "deprecated" label stays red; its limits and extensions are muted text.
+      .parameter__deprecated {
+        color: $error-20;
+      }
+
+      .parameter__extension {
+        color: $neutral-40;
+      }
+
       .btn.execute {
         background: $link;
         border-color: $link;
