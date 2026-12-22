@@ -299,6 +299,263 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
       await expectOutline(page, deprecated.locator(controls[name]).first())
     }
   })
+
+  // Next to Clear, the ring (#f0f1f1) lies over Clear's top and bottom 2px
+  // borders (#e4e6e6), which differ by no more than the helper's threshold, so
+  // 4 of the 30 rows on Execute's right side cannot count as changed.
+  const GROUP_COVERAGE = 0.8
+  const BAND = "rgb(8, 10, 11) 0px 0px 0px 2px"
+  const RING = "rgb(240, 241, 241)"
+  const open = async (page: Page, scheme: "dark" | "light", width = 1280) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.route(
+      (url) => url.pathname === "/all-methods.json",
+      (route) => route.fulfill({ json: doc })
+    )
+    await page.route(
+      (url) => url.pathname === "/get",
+      (route) => route.fulfill({ json: {} })
+    )
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto("/?url=/all-methods.json")
+    await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(
+      scheme === "dark" ? 1 : 0
+    )
+    await page.addStyleTag({
+      content: "*{transition:none!important;animation:none!important}",
+    })
+  }
+  const get = (page: Page) =>
+    page.locator(".opblock-get:not(.opblock-deprecated)").first()
+  const tryOut = async (op: Locator) => {
+    await op.locator(".opblock-summary-control").click()
+    await op.locator(".try-out__btn").click()
+  }
+  const focus = (el: Locator) =>
+    el.evaluate((e) => e.focus({ focusVisible: true } as FocusOptions))
+  const bounds = (...els: Locator[]) =>
+    Promise.all(els.map((el) => el.boundingBox()))
+  // the pixel 1px outside Execute's right edge, at its vertical centre
+  const pixelAt = async (page: Page, el: Locator) => {
+    const box = (await el.boundingBox())!
+    const png = await page.screenshot({
+      clip: {
+        x: Math.floor(box.x + box.width) + 1,
+        y: Math.round(box.y + box.height / 2),
+        width: 1,
+        height: 1,
+      },
+    })
+    return page.evaluate(async (b64) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const canvas = document.createElement("canvas")
+      canvas.width = canvas.height = 1
+      const ctx = canvas.getContext("2d")!
+      ctx.drawImage(img, 0, 0)
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))
+    }, png.toString("base64"))
+  }
+  // runs GET and leaves Execute next to Clear, focused by keyboard
+  const executed = async (page: Page) => {
+    const execute = get(page).locator(".btn.execute")
+    await execute.click()
+    const inGroup = get(page).locator(".btn-group .btn.execute")
+    await expect(inGroup).toBeEnabled()
+    await inGroup.evaluate((e: HTMLElement) => e.blur())
+    await focus(inGroup)
+    return inGroup
+  }
+
+  test("Execute focused by keyboard shows a light ring and a dark gap on every method", async ({
+    page,
+  }) => {
+    await open(page, "dark")
+    const ops = page.locator(".opblock")
+    await expect(ops).toHaveCount(methods.length + 2)
+    for (let i = 0; i < methods.length + 2; i++) {
+      await tryOut(ops.nth(i))
+      const execute = ops.nth(i).locator(".btn.execute")
+      await focus(execute)
+      await expect(execute).toHaveCSS("outline-style", "solid")
+      await expect(execute).toHaveCSS("outline-width", "2px")
+      await expect(execute).toHaveCSS("outline-color", RING)
+      await expect(execute).toHaveCSS("outline-offset", "2px")
+      await expect(execute).toHaveCSS("box-shadow", BAND)
+      await expect(execute).toHaveCSS("background-color", "rgb(81, 168, 255)")
+      await expect(execute).toHaveCSS("color", "rgb(8, 10, 11)")
+      await expectOutline(page, execute, { bandCoverage: 0.9 })
+    }
+  })
+
+  test("next to Clear the ring is not cut by Clear's border", async ({
+    page,
+  }) => {
+    await open(page, "dark")
+    await tryOut(get(page))
+    const idle = await bounds(get(page).locator(".btn.execute"))
+    await get(page)
+      .locator(".btn.execute")
+      .evaluate((e) => e.blur())
+    expect(await bounds(get(page).locator(".btn.execute"))).toEqual(idle)
+    await focus(get(page).locator(".btn.execute"))
+    expect(await bounds(get(page).locator(".btn.execute"))).toEqual(idle)
+
+    const execute = await executed(page)
+    const clear = get(page).locator(".btn-group .btn-clear")
+    await expect(execute).toHaveCSS("z-index", "1")
+    for (const c of await pixelAt(page, execute))
+      expect(c).toBeLessThanOrEqual(40)
+    await expectOutline(page, execute, { bandCoverage: GROUP_COVERAGE })
+
+    // moving focus moves nothing
+    const focused = await bounds(execute, clear)
+    await execute.evaluate((e: HTMLElement) => e.blur())
+    expect(await bounds(execute, clear)).toEqual(focused)
+    await focus(execute)
+
+    await page.keyboard.press("Tab")
+    await expect(clear).toBeFocused()
+    await expect(execute).toHaveCSS("outline-style", "none")
+    await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    await page.keyboard.press("Shift+Tab")
+    await expect(execute).toBeFocused()
+    await expect(execute).toHaveCSS("outline-color", RING)
+    await expect(execute).toHaveCSS("box-shadow", BAND)
+
+    await execute.evaluate((e: HTMLElement) => e.blur())
+    for (const c of await pixelAt(page, execute))
+      expect(c).toBeGreaterThanOrEqual(200)
+  })
+
+  test("a mouse press on Execute shows no ring", async ({ page }) => {
+    await open(page, "dark")
+    await tryOut(get(page))
+    const execute = get(page).locator(".btn.execute")
+    const box = (await execute.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await expect(execute).toBeFocused()
+    await expect(execute).toHaveCSS("outline-style", "none")
+    await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    // off the button before release, so nothing is executed
+    await page.mouse.move(box.x - 20, box.y - 20)
+    await page.mouse.up()
+    await expect(get(page).locator(".btn-group")).toHaveCount(0)
+  })
+
+  test("Tab and Shift+Tab turn the ring on and off", async ({ page }) => {
+    await open(page, "dark")
+    await tryOut(get(page))
+    const execute = get(page).locator(".btn.execute")
+    const before = get(page).locator(".try-out__btn")
+    await focus(before)
+    await page.keyboard.press("Tab")
+    await expect(execute).toBeFocused()
+    await expect(execute).toHaveCSS("outline-color", RING)
+    await page.keyboard.press("Shift+Tab")
+    await expect(before).toBeFocused()
+    await expect(execute).toHaveCSS("outline-style", "none")
+  })
+
+  test("hovering keeps the glow unfocused and the two tones focused", async ({
+    page,
+  }) => {
+    await open(page, "dark")
+    await tryOut(get(page))
+    const execute = get(page).locator(".btn.execute")
+    await execute.hover()
+    await expect(execute).toHaveCSS(
+      "box-shadow",
+      "rgba(0, 0, 0, 0.3) 0px 0px 5px 0px"
+    )
+    await focus(execute)
+    await expect(execute).toHaveCSS("box-shadow", BAND)
+    await expect(execute).toHaveCSS("outline-color", RING)
+  })
+
+  test("in light mode Execute keeps the browser ring", async ({ page }) => {
+    await open(page, "light")
+    await tryOut(get(page))
+    const execute = get(page).locator(".btn.execute")
+    await focus(execute)
+    await expect(execute).toHaveCSS("outline-style", "auto")
+    await expect(execute).toHaveCSS("z-index", "auto")
+    await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    await expectOutline(page, execute, {
+      minContrast: 1,
+      coverage: 0.5,
+      inset: 1,
+    })
+
+    const inGroup = await executed(page)
+    await expect(inGroup).toHaveCSS("outline-style", "auto")
+    await expect(inGroup).toHaveCSS("z-index", "auto")
+    await expect(inGroup).not.toHaveCSS("box-shadow", BAND)
+  })
+
+  test("switching the theme while Execute is focused swaps the ring", async ({
+    page,
+  }) => {
+    await open(page, "dark")
+    await tryOut(get(page))
+    const execute = get(page).locator(".btn.execute")
+    await focus(execute)
+    await expect(execute).toHaveCSS("outline-color", RING)
+    await expect(execute).toHaveCSS("box-shadow", BAND)
+    const setDarkMode = (dark: boolean) =>
+      page.evaluate(
+        (d) =>
+          (
+            window as unknown as {
+              ui: { themeActions: { setDarkMode: (dark: boolean) => void } }
+            }
+          ).ui.themeActions.setDarkMode(d),
+        dark
+      )
+    await setDarkMode(false)
+    await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(0)
+    await expect(execute).toBeFocused()
+    await expect(execute).not.toHaveCSS("outline-style", "none")
+    await expect(execute).not.toHaveCSS("outline-color", RING)
+    await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    await setDarkMode(true)
+    await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(1)
+    await expect(execute).toHaveCSS("outline-color", RING)
+    await expect(execute).toHaveCSS("box-shadow", BAND)
+  })
+
+  test("forced colours: Execute still shows a ring", async ({ page }) => {
+    await open(page, "dark")
+    await tryOut(get(page))
+    await page.emulateMedia({ forcedColors: "active" })
+    await expectOutline(page, get(page).locator(".btn.execute"), {
+      minContrast: 1,
+      bandCoverage: 0.9,
+    })
+  })
+
+  test("375px wide: the ring is not clipped and nothing scrolls", async ({
+    page,
+  }) => {
+    await open(page, "dark", 375)
+    await tryOut(get(page))
+    const scrollWidth = () =>
+      page.evaluate(() => document.documentElement.scrollWidth)
+    for (const group of [false, true]) {
+      const execute = group
+        ? await executed(page)
+        : get(page).locator(".btn.execute")
+      await execute.evaluate((e: HTMLElement) => e.blur())
+      const blurred = await scrollWidth()
+      await focus(execute)
+      expect(await scrollWidth()).toBe(blurred)
+      await expectOutline(page, execute, {
+        bandCoverage: group ? GROUP_COVERAGE : 0.9,
+      })
+    }
+  })
 })
 
 const LINK = "rgb(81, 168, 255)"
