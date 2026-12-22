@@ -168,8 +168,10 @@ test.describe("Syntax highlighting: dark mode", () => {
       "background-color",
       "rgb(84, 93, 97)"
     )
-    for (const block of await readBlocks(page, EXAMPLES)) {
-      expect.soft(block.borderRadius, "border-radius").toBe("4px")
+    for (const selector of [EXAMPLES, CURL]) {
+      for (const block of await readBlocks(page, selector)) {
+        expect.soft(block.borderRadius, `${selector} border-radius`).toBe("4px")
+      }
     }
   })
 
@@ -178,11 +180,18 @@ test.describe("Syntax highlighting: dark mode", () => {
       await open(page, theme)
       await goDark(page)
       await expandOperation(page, swaggerUi)
-      const blocks = await readBlocks(page, EXAMPLES)
-      expect(blocks.length).toBeGreaterThan(0)
-      for (const block of blocks) {
-        expect.soft(block.background, `${theme} background`).toBe(NEUTRAL_95)
-        expect.soft(block.colorScheme, `${theme} color-scheme`).toBe("dark")
+      await execute(page, swaggerUi)
+      for (const selector of [EXAMPLES, CURL, RESPONSE_BODY]) {
+        const blocks = await readBlocks(page, selector)
+        expect(blocks.length, `${theme} ${selector} found`).toBeGreaterThan(0)
+        for (const block of blocks) {
+          expect
+            .soft(block.background, `${theme} ${selector} background`)
+            .toBe(NEUTRAL_95)
+          expect
+            .soft(block.colorScheme, `${theme} ${selector} color-scheme`)
+            .toBe("dark")
+        }
       }
     })
   }
