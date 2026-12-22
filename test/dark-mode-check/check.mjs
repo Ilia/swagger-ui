@@ -1,8 +1,43 @@
-// Usage: node check.mjs <path to a built dist/> [--save-baseline]
-// Compares text contrast, focus visibility, host page leaks and crashes with baseline.json (main at 5.36.0).
-// Exit 0: nothing new. Exit 1: a new problem, or a page that didn't render what the check expects.
+// Usage: node check.mjs <path to a built dist/> [--save-baseline] [--all] | node check.mjs --self-check
+// Compares text contrast, focus visibility, host page leaks and crashes with baseline.json, which you save from the base build with --save-baseline.
+// Exit 0: nothing new. Exit 1: a new problem, or a page that didn't render what the check expects. Exit 2: no swagger-ui.css in the dist, or the self-check failed.
 import fs from "node:fs"; import {createRequire} from "node:module"; import {start, page, server, engines, DIST} from "./server.mjs"
 const here = f => new URL(f, import.meta.url), axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js")
+// A contrast row is named from the element and its parent: tag and classes, without the sui:dark: and sui:not-dark: ones. axe's own selector depends on the whole page, so it can't name a row.
+const nm = e => e ? e.tagName.toLowerCase() + [...e.classList].filter(c => !/^sui:(not-)?dark:/.test(c)).sort().map(c => "." + c).join("") : ""
+const rowName = n => __nm(n.element.parentElement) + " > " + __nm(n.element)
+const naming = "window.__nm = " + nm + "; window.__rowName = " + rowName
+// Fails (throws) if rowName follows axe's selector choice instead of the element.
+const selfCheck = async b => {
+  const el = x => `<span class="t-a t-b${x}" style="color:#999;background:#fff">low</span>`
+  const A = `<div class="box"><span>x</span><span>y</span>${el("")}</div>`
+  const B = A + `<div class="box"><span class="t-a">d1</span><span class="t-a">d2</span><span class="t-a">d3</span></div>`
+  const probe = async doc => {
+    const p = await b.newPage()
+    try {
+      await p.setContent(`<body style="background:#fff">${doc}</body>`); await p.addScriptTag({path: axe}); await p.addScriptTag({content: naming})
+      return await p.evaluate(async () => {
+        const n = (await axe.run(document, {runOnly: ["color-contrast"], elementRef: true})).violations.flatMap(v => v.nodes)
+        if (n.length !== 1) return {count: n.length}
+        const name = __rowName(n[0]), e = n[0].element, decoy = document.querySelectorAll(".box")[1]?.querySelector("span")
+        e.classList.add("sui:dark:text-x", "sui:not-dark:text-x")
+        // The decoy has no axe node, so a name built from n.target throws here; (b) must still be the one that reports it.
+        let other; try { other = __rowName({element: decoy}) } catch {}
+        return {count: 1, target: n[0].target.join(" "), name, dark: __rowName(n[0]), decoy: other}
+      })
+    } finally { await p.close() }
+  }
+  const [a, c] = [await probe(A), await probe(B)]
+  if (a.count !== 1 || c.count !== 1) throw new Error(`fixture should have 1 contrast violation in each document, got ${a.count} and ${c.count}`)
+  console.log(`Self-check: axe targets "${a.target}" and "${c.target}", row name "${a.name}"`)
+  if (a.target === c.target) throw new Error("fixture no longer exercises axe's selector choice")
+  if (a.name !== c.name) throw new Error(`(b) the name changed with unrelated classes: "${a.name}" vs "${c.name}"`)
+  if (a.dark !== a.name) throw new Error(`(c) sui:dark: and sui:not-dark: classes changed the name: "${a.name}" vs "${a.dark}"`)
+  if (!c.decoy || c.decoy === c.name) throw new Error(`(d) two different elements got the name "${c.name}"`)
+}
+// Any failure, a thrown error included, exits 2.
+const guard = async f => { try { await f() } catch (e) { console.error("Self-check failed: " + e.message); process.exit(2) } }
+if (process.argv[2] === "--self-check") { await guard(async () => { const b = await engines.chromium.launch(); try { await selfCheck(b) } finally { await b.close() } }); console.log("Self-check passed"); process.exit(0) }
 if (!fs.existsSync(DIST + "/swagger-ui.css")) { console.error("No swagger-ui.css in " + DIST); process.exit(2) }
 const full = (url, x = {}) => ({url, layout: "StandaloneLayout", docExpansion: "full", showExtensions: true, showCommonExtensions: true, defaultModelsExpandDepth: 1, defaultModelExpandDepth: 5, ...x})
 const expand = async p => { for (let i = 0; i < 4; i++) { await p.evaluate(() => document.querySelectorAll(".model-toggle.collapsed,.json-schema-2020-12-accordion[aria-expanded=false],[data-json-schema-unified] button[aria-expanded=false],section.models button[aria-expanded=false]").forEach(e => e.click())); await p.waitForTimeout(250) } }
@@ -23,15 +58,16 @@ S.noversion = [full(undefined, {spec: {info: {title: "t"}}}), null, ".version-pr
 S.boolean = [full(undefined, {defaultModelsExpandDepth: 2, spec: {openapi: "3.1.0", info: {title: "b", version: "1"}, paths: {}, components: {schemas: {Yes: true, No: false}}}}), null, ".json-schema-2020-12", 1]
 
 await start(); const b = await engines.chromium.launch(), found = {}, add = (k, where, note) => { (found[k] ??= {where: [], note}).where.push(where) }
+await guard(() => selfCheck(b))
 const open = async (scheme, o) => { const p = await b.newPage({colorScheme: scheme, viewport: {width: 1280, height: 900}}); await p.goto(page(o)); await p.waitForTimeout(1800); return p }
 for (const scheme of ["light", "dark"]) for (const [name, [cfg, act, sel, min]] of Object.entries(S)) {
   const p = await open(scheme, {cfg})
   try { if (act) await act(p) } catch (e) { add(`render|${name}|action failed`, scheme, e.message.split("\n")[0]) }
   const n = await p.locator(sel).count(), crash = await p.evaluate(() => document.body.innerText.match(/Could not render \w+/)?.[0])
   if (crash || n < min) add(`render|${name}`, scheme, crash || `${n} of at least ${min} ${sel}`)
-  await p.addScriptTag({path: axe})
-  for (const x of await p.evaluate(async () => (await axe.run(document, {runOnly: ["color-contrast"]})).violations.flatMap(v => v.nodes.map(n => ({t: n.target.join(" "), ...n.any[0].data})))))
-    add(`contrast|${scheme}|${x.t.replace(/:nth-child\(\d+\)|#[\w\\.-]+/g, "").split(/[\s>]+/).filter(Boolean).slice(-2).join(" ")}|${x.fgColor} on ${x.bgColor}`, name, x.contrastRatio + ":1")
+  await p.addScriptTag({path: axe}); await p.addScriptTag({content: naming})
+  for (const x of await p.evaluate(async () => (await axe.run(document, {runOnly: ["color-contrast"], elementRef: true})).violations.flatMap(v => v.nodes.map(n => ({r: __rowName(n), ...n.any[0].data})))))
+    add(`contrast|${scheme}|${name}|${x.r}|${x.fgColor} on ${x.bgColor}`, name, x.contrastRatio + ":1")
   await p.close()
 }
 // Focus: compare pixels of each control with and without keyboard focus.
