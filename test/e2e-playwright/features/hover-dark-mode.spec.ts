@@ -73,8 +73,8 @@ const measure = (page: Page, row: string, parts: Record<string, string>) =>
         const el = rowEl.querySelector(sel)
         if (!el) throw new Error(`${sel} not found in ${rowSel}`)
         const style = getComputedStyle(el)
-        const paint = el instanceof SVGElement ? style.fill : style.color
-        out[name] = { bg: behind(el), fg: rgba(paint).slice(0, 3) }
+        // Arrows are painted with `color` (dark mode sets it on the svg).
+        out[name] = { bg: behind(el), fg: rgba(style.color).slice(0, 3) }
       }
       return out
     },
