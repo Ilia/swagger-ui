@@ -41,7 +41,12 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
   `system`) before first paint and whenever the mode changes, puts back the class the element showed before a
   Suspense hide or StrictMode replay when the mode is unchanged, and restores the recorded state on every
   cleanup. It never writes on `<body>` or `<html>`, and while the state and the mode are both unset it leaves
-  the class alone.
+  the class alone. The state also holds `followsSystem` (selector `followsSystem`): `setSystemDarkMode`
+  stores a mode that came from the OS and sets it, and every `setDarkMode` call, a choice, clears it. The
+  wrapper sets it for `theme.defaultMode: "system"`. While it is set, the wrapper listens (its own effect,
+  never the layout effect) to `prefers-color-scheme` changes and stores them with `setSystemDarkMode`; the
+  listener is removed on a choice and on unmount, a change that arrives after a choice is ignored, and a
+  change made before it attached or while hidden is caught up.
 - **Lookup by name.** Components obtain one another through `getComponent(name)`, or
   `getComponent(name, true)` for a container mapped to the System, never through `import`. A
   missing name logs a warning and returns `null`, unless `{failSilently: true}` is passed.

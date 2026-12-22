@@ -10,6 +10,10 @@ import { readSavedMode, saveMode } from "../saved-mode"
 
 // The mode lives in the `theme` state (`isDarkMode`) when the container props are passed, and in the
 // component's own state when it is rendered without them. The class on the mount element follows it.
+// Until a choice, the mode follows the OS: the core's App listens when the state is connected, and a bare
+// toggle listens itself.
+const OS_DARK = "(prefers-color-scheme: dark)"
+
 class DarkModeToggle extends Component {
   static propTypes = {
     getConfigs: PropTypes.func,
@@ -20,8 +24,10 @@ class DarkModeToggle extends Component {
   constructor(props) {
     super(props)
     this.rootRef = React.createRef()
-    this.state = { isDarkMode: undefined }
+    this.state = { isDarkMode: undefined, followsSystem: false }
     this.toggleIsDarkMode = this.toggleIsDarkMode.bind(this)
+    this.onSystemChange = (e) =>
+      this.setState((s) => (s.followsSystem ? { isDarkMode: e.matches } : null))
   }
 
   // The element Swagger UI is mounted in: the parent of the toggle's nearest `.swagger-ui`,
@@ -30,14 +36,18 @@ class DarkModeToggle extends Component {
     return this.rootRef.current?.closest(".swagger-ui")?.parentElement
   }
 
-  getDefaultIsDarkMode() {
+  // `followsSystem` is true when the value comes from the OS and no choice was made.
+  getDefaultMode() {
     const saved = readSavedMode()
-    if (saved) return saved === "dark"
+    if (saved) return { isDarkMode: saved === "dark", followsSystem: false }
     const { getConfigs } = this.props
     const mode = getConfigs?.().theme?.defaultMode
-    if (mode === "dark") return true
-    if (mode === "light") return false
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
+    if (mode === "dark") return { isDarkMode: true, followsSystem: false }
+    if (mode === "light") return { isDarkMode: false, followsSystem: false }
+    return {
+      isDarkMode: window.matchMedia(OS_DARK).matches,
+      followsSystem: true,
+    }
   }
 
   // `getComponent("DarkModeToggle")` without the container flag passes no props.
@@ -57,18 +67,55 @@ class DarkModeToggle extends Component {
 
   setDarkMode(value) {
     if (this.hasThemeState()) this.props.themeActions.setDarkMode(value)
-    else this.setState({ isDarkMode: Boolean(value) })
+    else this.setState({ isDarkMode: Boolean(value), followsSystem: false })
   }
 
   componentDidMount() {
     if (this.isDarkMode() === undefined) {
-      this.setDarkMode(this.getDefaultIsDarkMode())
+      const { isDarkMode, followsSystem } = this.getDefaultMode()
+      if (!this.hasThemeState()) this.setState({ isDarkMode, followsSystem })
+      else {
+        const { setDarkMode, setSystemDarkMode } = this.props.themeActions
+        ;(followsSystem ? (setSystemDarkMode ?? setDarkMode) : setDarkMode)(
+          isDarkMode
+        )
+      }
     }
     this.syncMountElement()
+    this.syncSystemListener()
   }
 
   componentDidUpdate() {
     this.syncMountElement()
+    this.syncSystemListener()
+  }
+
+  componentWillUnmount() {
+    this.unsubscribeSystem()
+  }
+
+  // Only a bare toggle listens itself; with the container props the core's App does.
+  syncSystemListener() {
+    if (this.hasThemeState() || !this.state.followsSystem) {
+      this.unsubscribeSystem()
+      return
+    }
+    if (this.mql) return
+    const mql = window.matchMedia?.(OS_DARK)
+    if (!mql) return
+    // Catch up a change made before the listener attached or while hidden.
+    this.setState((s) =>
+      s.followsSystem && s.isDarkMode !== mql.matches
+        ? { isDarkMode: mql.matches }
+        : null
+    )
+    mql.addEventListener?.("change", this.onSystemChange)
+    this.mql = mql
+  }
+
+  unsubscribeSystem() {
+    this.mql?.removeEventListener?.("change", this.onSystemChange)
+    this.mql = undefined
   }
 
   syncMountElement() {
