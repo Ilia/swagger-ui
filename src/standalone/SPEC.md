@@ -56,5 +56,9 @@ The preset contains:
   `prefers-color-scheme`, not `theme.defaultMode`. Outside any App, or when the preset is passed in `plugins`
   instead of `presets` (the wrap does not apply), it keeps the mode in its own state, starting from the saved
   choice, then `prefers-color-scheme`, and listens to OS changes itself until a click or a saved choice.
+  It writes nothing when the element Swagger UI is mounted in is `<body>` or `<html>`. A toggle that keeps its
+  own state gives that element back the class state it had before the toggle first mounted, on unmount and
+  during a Suspense hide, and its OS listener removes itself on the first change after the element left the
+  document without an unmount.
   The default top bar, a toggle rendered with the container props (`getComponent("DarkModeToggle", true)`),
   the base layout and `light` / `dark` modes work as before.
