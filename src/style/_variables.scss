@@ -114,7 +114,7 @@ $form-checkbox-box-shadow-color: $concrete-gray !default;
 // Information
 
 $info-code-background-color: $black !default;
-$info-code-font-color: $color-head !default;
+$info-code-font-color: color.adjust($color-head, $lightness: -6%) !default;
 
 $info-link-font-color: $color-info !default;
 $info-link-font-color-hover: $info-link-font-color !default;
