@@ -17,7 +17,7 @@ React apps that already provide React. It is published as the npm package `swagg
 
 - **Props mirror options.** The props are a typed subset of the `SwaggerUI` options (`spec`,
   `url`, `layout`, interceptors, `onComplete`, `plugins`, `presets`, display and try-it-out
-  flags, `unifiedJSONSchemaEnabled`, `initialState`, `uncaughtExceptionHandler`, …). Each prop
+  flags, `unifiedJSONSchemaEnabled`, `theme`, `initialState`, `uncaughtExceptionHandler`, …). Each prop
   defaults to `SwaggerUI.config.defaults`. `presets` is appended after the apis preset, never
   replacing it.
 - **Lifecycle.** The component builds one `SwaggerUI` System on mount, with no `dom_id`, and

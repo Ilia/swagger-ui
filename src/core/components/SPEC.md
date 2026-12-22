@@ -19,6 +19,8 @@ shared component set in this directory and its containers, plus these base-prese
 - **filter**: `fn.opsFilter`, which matches operations by tag and path.
 - **deep-linking**: syncs the URL hash with expanded tags and operations, and scrolls to the
   target.
+- **theme**: the `theme` state (`isDarkMode`, `setDarkMode`) and the `App` wrapper that puts
+  `dark-mode` on the mount element from `theme.defaultMode`.
 - **safe-render**: wraps listed components in an error boundary (`fn.withErrorBoundary`), so one
   failing component renders a fallback instead of blanking the page.
 - **syntax-highlighting**, **icons**, **accessibility**: highlighted code views, the icon
@@ -32,6 +34,14 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
 
 ## Contracts
 
+- **Theme.** The `theme` plugin owns the `isDarkMode` state and wraps `App` with a hidden, empty `<span>`
+  rendered before it. The span's parent is the mount element: the `dom_id`/`domNode` element, or the element
+  that contains `<SwaggerUI />`. The wrapper records whether that element had `dark-mode` when Swagger UI first
+  rendered into it, sets the class from the theme state (resolved from `theme.defaultMode`: `dark`, `light`,
+  `system`) before first paint and whenever the mode changes, puts back the class the element showed before a
+  Suspense hide or StrictMode replay when the mode is unchanged, and restores the recorded state on every
+  cleanup. It never writes on `<body>` or `<html>`, and while the state and the mode are both unset it leaves
+  the class alone.
 - **Lookup by name.** Components obtain one another through `getComponent(name)`, or
   `getComponent(name, true)` for a container mapped to the System, never through `import`. A
   missing name logs a warning and returns `null`, unless `{failSilently: true}` is passed.
@@ -82,9 +92,9 @@ Tailwind output is isolated. These rules are enforced on the built CSS by
 - **Static class names.** The scanner (`@source` = `src/`) only sees literal strings. Variants
   come from static maps, never from string building.
 - **Dark mode.** The `dark:` variant (`src/style/tailwind.css`, `&:where(.dark-mode, .dark-mode *)`)
-  targets `.dark-mode`. The standalone top bar's toggle sets that class on the element Swagger UI is
-  mounted in ([standalone](../../standalone/SPEC.md)); a host may set it on any ancestor of
-  `.swagger-ui` itself, `<html>` included.
+  targets `.dark-mode`. The core `theme` plugin and the standalone top bar's toggle set that class on the
+  element Swagger UI is mounted in (Theme, under Contracts, and [standalone](../../standalone/SPEC.md)); a
+  host may set it on any ancestor of `.swagger-ui` itself, `<html>` included.
 - **Browser floor.** Tailwind v4 needs Safari 16.4, Chrome 111, and Firefox 128 for these
   utilities to apply. That is narrower than the SCSS targets (`.browserslistrc`).
 
