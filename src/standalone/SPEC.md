@@ -44,6 +44,7 @@ The preset contains:
   `:is(.dark-mode, html.dark-mode) .swagger-ui`, so embedders without this preset get dark mode from
   `theme.defaultMode`, or by setting that class themselves, on any ancestor of `.swagger-ui` (`<html>`,
   `<body>`, a wrapper or the mount element). The shipped `dist/index.css` gives `body` the dark
-  background when `#swagger-ui` has the class.
+  background, and sets `color-scheme: dark` on `<html>` (the window scrollbar), when `#swagger-ui` has
+  the class.
   Rendered without the container flag (`getComponent("DarkModeToggle")`), the toggle keeps the mode in
   its own state, starting from the saved choice, then `prefers-color-scheme`, and neither reads nor writes the `theme` state.
