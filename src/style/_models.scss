@@ -287,6 +287,9 @@ section.models {
     background: none;
 
     &:has(.model-box) {
+      // A <span> from ModelCollapse, which tachyons' border-box list leaves out.
+      // On a content-box host the 10px padding below would add 20px to 100%.
+      box-sizing: border-box;
       width: 100%;
       overflow-x: auto;
     }
