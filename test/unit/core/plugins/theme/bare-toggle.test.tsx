@@ -37,8 +37,9 @@ const Suspender = () => {
 }
 
 // A custom top bar that renders the bare `getComponent("DarkModeToggle")`: no
-// theme props, so the toggle keeps its own state. The Topbar is a container, so
-// it re-renders on every store change, as in a real custom top bar.
+// theme props, so the theme plugin's wrapper gives the toggle the theme state.
+// The Topbar is a container, so it re-renders on every store change, as in a
+// real custom top bar.
 const TestPlugin = () => ({
   components: {
     DarkModeToggle,
@@ -169,5 +170,195 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
         })
       }
     }
+  })
+
+  describe("when its click suspends a sibling", () => {
+    // [defaultMode, OS dark]: the bare toggle starts from the OS, so a click
+    // always chooses the opposite.
+    for (const [mode, osDark] of [
+      ["dark", false],
+      ["light", true],
+      ["system", false],
+    ] as Array<[string, boolean]>) {
+      for (const strict of [false, true]) {
+        it(`keeps the click's choice after the reveal: mode ${mode}, OS ${osDark ? "dark" : "light"}${strict ? ", StrictMode" : ""}`, async () => {
+          setOsDark(osDark)
+          const system = new System({
+            plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+          })
+          system.setConfigs({ theme: { defaultMode: mode } })
+          const App = system.getSystem().getComponent("App", "root")
+          let resolve!: () => void
+          const Host = () => {
+            const [suspend, setSuspend] = React.useState(false)
+            return (
+              <div
+                onClick={() => {
+                  pending = new Promise<void>((r) => (resolve = r))
+                  setSuspend(true)
+                }}
+              >
+                <React.Suspense fallback={<b />}>
+                  <App />
+                  {suspend && <Suspender />}
+                </React.Suspense>
+              </div>
+            )
+          }
+          root = createRoot(mountNode)
+          await act(async () =>
+            root!.render(
+              strict ? (
+                <React.StrictMode>
+                  <Host />
+                </React.StrictMode>
+              ) : (
+                <Host />
+              )
+            )
+          )
+          // the class lands on the span's parent, the host div
+          const host = mountNode.firstElementChild as HTMLElement
+          expect(host.classList.contains("dark-mode")).toBe(osDark)
+
+          await act(async () => button().click())
+          expect(mountNode.querySelector("b")).not.toBeNull()
+
+          pending = undefined
+          await act(async () => {
+            resolve()
+            await Promise.resolve()
+          })
+          expect(mountNode.querySelector("b")).toBeNull()
+          expect(host.classList.contains("dark-mode")).toBe(!osDark)
+          expect(button().getAttribute("aria-pressed")).toBe(String(!osDark))
+        })
+      }
+    }
+  })
+
+  describe("with theme unset and a dark OS", () => {
+    for (const strict of [false, true]) {
+      it(`leaves no class behind the hide or the unmount${strict ? ", StrictMode" : ""}`, async () => {
+        setOsDark(true)
+        const system = new System({
+          plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+        })
+        system.setConfigs({ theme: {} })
+        const App = system.getSystem().getComponent("App", "root")
+        const tree = () => {
+          const suspense = (
+            <React.Suspense fallback={<b />}>
+              <App />
+              <Suspender />
+            </React.Suspense>
+          )
+          return strict ? (
+            <React.StrictMode>{suspense}</React.StrictMode>
+          ) : (
+            suspense
+          )
+        }
+        root = createRoot(mountNode)
+        await act(async () => root!.render(tree()))
+        expect(isDark()).toBe(true)
+
+        let resolve!: () => void
+        pending = new Promise<void>((r) => (resolve = r))
+        await act(async () => root!.render(tree()))
+        expect(mountNode.querySelector("b")).not.toBeNull()
+        expect(isDark()).toBe(false)
+
+        pending = undefined
+        await act(async () => {
+          resolve()
+          await Promise.resolve()
+        })
+        expect(isDark()).toBe(true)
+
+        await act(async () => root!.unmount())
+        root = undefined
+        expect(isDark()).toBe(false)
+      })
+    }
+  })
+
+  describe("sharing the theme state", () => {
+    it("writes the store on a click and follows an outside setDarkMode", async () => {
+      setOsDark(false)
+      const system = new System({
+        plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+      })
+      system.setConfigs({ theme: { defaultMode: "dark" } })
+      const App = system.getSystem().getComponent("App", "root")
+      root = createRoot(mountNode)
+      await act(async () => root!.render(<App />))
+      const { themeSelectors, themeActions } = system.getSystem()
+
+      await act(async () => button().click())
+      expect(themeSelectors.isDarkMode()).toBe(true)
+
+      await act(async () => themeActions.setDarkMode(false))
+      expect(isDark()).toBe(false)
+      expect(button().getAttribute("aria-pressed")).toBe("false")
+      await act(async () => themeActions.setDarkMode(true))
+      expect(isDark()).toBe(true)
+      expect(button().getAttribute("aria-pressed")).toBe("true")
+    })
+
+    it("re-renders a memoized, non-container top bar's toggle", async () => {
+      setOsDark(true)
+      const MemoPlugin = (sys: { getSystem: () => System }) => ({
+        components: {
+          Topbar: React.memo(() => {
+            const Toggle = sys.getSystem().getComponent("DarkModeToggle")
+            return <Toggle />
+          }),
+          App: () => {
+            const Topbar = sys.getSystem().getComponent("Topbar") // not a container
+            return (
+              <div className="swagger-ui">
+                <Topbar />
+              </div>
+            )
+          },
+        },
+      })
+      const system = new System({
+        plugins: [ViewPlugin, ThemePlugin, TestPlugin, MemoPlugin],
+      })
+      system.setConfigs({ theme: { defaultMode: "dark" } })
+      const App = system.getSystem().getComponent("App", "root")
+      root = createRoot(mountNode)
+      await act(async () => root!.render(<App />))
+      expect(button().getAttribute("aria-pressed")).toBe("true")
+      for (let i = 0; i < 2; i++) {
+        await act(async () => button().click())
+        expect(button().getAttribute("aria-pressed")).toBe(String(isDark()))
+      }
+    })
+  })
+
+  describe("outside any App", () => {
+    it("keeps its own state through the wrapper", async () => {
+      setOsDark(false)
+      const system = new System({
+        plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+      })
+      const Toggle = system.getSystem().getComponent("DarkModeToggle")
+      root = createRoot(mountNode)
+      await act(async () =>
+        root!.render(
+          <div className="swagger-ui">
+            <Toggle />
+          </div>
+        )
+      )
+      expect(isDark()).toBe(false)
+      await act(async () => button().click())
+      expect(isDark()).toBe(true)
+      expect(button().getAttribute("aria-pressed")).toBe("true")
+      expect(system.getSystem().themeSelectors.isDarkMode()).toBeUndefined()
+    })
   })
 })
