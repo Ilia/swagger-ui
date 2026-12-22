@@ -69,6 +69,21 @@ const paint = (page: Page) =>
     })
   })
 
+// The page keeps rendering after the waits in `ready` (spinners, examples):
+// take the light reference once two reads in a row agree.
+const settled = async (page: Page) => {
+  let previous = await paint(page)
+  await expect
+    .poll(async () => {
+      const current = await paint(page)
+      const same = JSON.stringify(current) === JSON.stringify(previous)
+      previous = current
+      return same
+    })
+    .toBe(true)
+  return previous
+}
+
 const load = async (
   page: Page,
   view: keyof typeof pages,
@@ -95,13 +110,18 @@ test.describe("Dark mode printing", () => {
         })
 
         await load(page, view, "light")
-        const light = await paint(page)
+        const light = await settled(page)
 
         await load(page, view, "dark")
-        await expect(page.locator("html")).toHaveCSS("color-scheme", "normal")
+        // Forced colors replace the page colors in light mode too.
+        const forced = forcedColors === "active"
+        await expect(page.locator("html")).toHaveCSS(
+          "color-scheme",
+          forced ? "light dark" : "normal"
+        )
         await expect(page.locator("body")).toHaveCSS(
           "background-color",
-          "rgb(250, 250, 250)"
+          forced ? "rgb(255, 255, 255)" : "rgb(250, 250, 250)"
         )
         await expect.poll(() => paint(page)).toEqual(light)
       })
