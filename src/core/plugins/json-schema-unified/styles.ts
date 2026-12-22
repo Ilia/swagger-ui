@@ -208,9 +208,9 @@ export const MODELS_SECTION = {
   closed: "sui:p-0",
 } as const
 
-/** `section.models h4` (headline text, hover tint) and its `.is-open` / dark-mode border. */
+/** `section.models h4` (headline text, hover tint, dark-mode hover tint) and its `.is-open` / dark-mode border. */
 export const MODELS_HEADING = {
-  base: "sui:flex sui:items-center sui:m-0 sui:pt-[10px] sui:pr-[20px] sui:pb-[10px] sui:pl-[10px] sui:font-[family-name:sans-serif] sui:text-[16px] sui:font-bold sui:text-[#606060] sui:cursor-pointer sui:[transition:all_0.2s] sui:hover:bg-[rgb(0_0_0/2%)] sui:[&_svg]:[transition:all_0.4s]",
+  base: "sui:flex sui:items-center sui:m-0 sui:pt-[10px] sui:pr-[20px] sui:pb-[10px] sui:pl-[10px] sui:font-[family-name:sans-serif] sui:text-[16px] sui:font-bold sui:text-[#606060] sui:cursor-pointer sui:[transition:all_0.2s] sui:hover:bg-[rgb(0_0_0/2%)] sui:dark:hover:bg-[rgb(255_255_255/6%)] sui:[&_svg]:[transition:all_0.4s]",
   open: "sui:mb-[5px] sui:border-t-0 sui:border-r-0 sui:border-l-0 sui:border-b sui:border-solid sui:border-[rgb(59_65_81/30%)] sui:dark:border-[#545d61]",
   closed: "sui:border-0",
 } as const
@@ -218,10 +218,11 @@ export const MODELS_HEADING = {
 /**
  * `.models-control` (`all: inherit` from the heading, then `flex: 1`, no
  * border or padding; `src/style/_buttons.scss`) with its dark-mode focus and
- * icon color and the forced-colors icon rule.
+ * icon color, transparent in dark mode (one-tone hover) and the
+ * forced-colors icon rule.
  */
 export const MODELS_CONTROL = {
-  base: "sui:flex sui:flex-1 sui:items-center sui:m-0 sui:p-0 sui:border-none sui:bg-inherit sui:[font:inherit] sui:text-inherit sui:text-start sui:cursor-pointer sui:[transition:inherit] sui:focus:[outline:auto] sui:dark:focus:not-focus-visible:outline-none sui:dark:focus-visible:outline-2 sui:dark:focus-visible:outline-solid sui:dark:focus-visible:outline-json-schema-dark-link sui:dark:focus-visible:outline-offset-2 sui:dark:[&_svg]:text-[#b7bcbf] sui:forced-colors:[&_svg_path]:forced-color-adjust-none sui:forced-colors:[&_svg_path]:fill-[ButtonText]",
+  base: "sui:flex sui:flex-1 sui:items-center sui:m-0 sui:p-0 sui:border-none sui:bg-inherit sui:dark:bg-transparent sui:[font:inherit] sui:text-inherit sui:text-start sui:cursor-pointer sui:[transition:inherit] sui:focus:[outline:auto] sui:dark:focus:not-focus-visible:outline-none sui:dark:focus-visible:outline-2 sui:dark:focus-visible:outline-solid sui:dark:focus-visible:outline-json-schema-dark-link sui:dark:focus-visible:outline-offset-2 sui:dark:[&_svg]:text-[#b7bcbf] sui:forced-colors:[&_svg_path]:forced-color-adjust-none sui:forced-colors:[&_svg_path]:fill-[ButtonText]",
   open: "sui:mb-[5px]",
   closed: "",
 } as const

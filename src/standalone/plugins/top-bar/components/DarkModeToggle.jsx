@@ -162,7 +162,6 @@ class DarkModeToggle extends Component {
           aria-label={label}
           title={label}
           type="button"
-          aria-pressed={isDarkMode}
           onClick={this.toggleIsDarkMode}
         >
           {!isDarkMode ? (
