@@ -156,7 +156,7 @@ $opblock_colors: (
 
     textarea {
       background: $textarea;
-      border: 1px solid $textarea;
+      border: 1px solid $neutral-50;
       color: $neutral-10;
 
       &:focus {
@@ -244,7 +244,7 @@ $opblock_colors: (
         }
 
         .download-url-input {
-          border-color: $info-version-stamp;
+          border-color: $authorize-button;
 
           &.failed {
             color: $error-30;
