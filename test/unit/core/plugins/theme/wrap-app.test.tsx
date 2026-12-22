@@ -200,7 +200,7 @@ describe("theme plugin: App wrapper", () => {
   })
 
   describe("when the wrapper's parent is <body>", () => {
-    it("writes no class and leaves the host's own `dark-mode` alone", () => {
+    it("leaves the host's own `dark-mode` on body alone for `light`", () => {
       document.body.classList.add("dark-mode")
       setOsDark(true)
       const props = createProps({ theme: { defaultMode: "light" } })
@@ -208,19 +208,27 @@ describe("theme plugin: App wrapper", () => {
 
       expect(props.themeSelectors.isDarkMode()).toBe(false)
       expect(isDark(document.body)).toBe(true)
+      expect(isDark(document.body.querySelector(".swagger-ui")!)).toBe(false)
 
       wrapper!.unmount()
       expect(isDark(document.body)).toBe(true)
     })
 
-    it("writes no class for `dark` either", () => {
+    it("puts the class on Swagger UI's own element for `dark`, never on body or html", () => {
+      document.body.classList.add("dark-mode")
       mountApp(
         createProps({ theme: { defaultMode: "dark" } }),
         Plain,
         document.body
       )
+      const ui = document.body.querySelector(".swagger-ui")!
 
-      expect(isDark(document.body)).toBe(false)
+      expect(isDark(ui)).toBe(true)
+      expect(isDark(document.documentElement)).toBe(false)
+
+      wrapper!.unmount()
+      expect(isDark(ui)).toBe(false)
+      expect(isDark(document.body)).toBe(true)
       expect(isDark(document.documentElement)).toBe(false)
     })
   })

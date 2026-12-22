@@ -20,13 +20,12 @@ shared component set in this directory and its containers, plus these base-prese
 - **deep-linking**: syncs the URL hash with expanded tags and operations, and scrolls to the
   target.
 - **theme**: the `theme` state (`isDarkMode`, `setDarkMode`, `followsSystem`, `setSystemDarkMode`) and the `App` wrapper that puts
-  `dark-mode` on the mount element from `theme.defaultMode`.
+  `dark-mode` on the mount element (in `<body>` or `<html>`, on Swagger UI's own outermost element) from `theme.defaultMode`.
 - **safe-render**: wraps listed components in an error boundary (`fn.withErrorBoundary`), so one
   failing component renders a fallback instead of blanking the page.
 - **syntax-highlighting**, **icons**, **accessibility**: highlighted code views, the icon
   components, and skip-to-operations.
-- Styles live in `src/style`: the existing SCSS (scoped under `.swagger-ui`, except the dark-mode
-  rules) and the Tailwind entry `tailwind.css`. Both compile into the single `swagger-ui.css`.
+- Styles live in `src/style`: the existing SCSS (scoped under `.swagger-ui`) and the Tailwind entry `tailwind.css`. Both compile into the single `swagger-ui.css`.
 
 The base preset's `core-components` and `form-components` plugins register the components
 under string names. OAS 2.0 and 3.0 documents render through these components plus the
@@ -40,7 +39,7 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
   rendered into it, sets the class from the theme state (resolved from `theme.defaultMode`: `dark`, `light`,
   `system`) before first paint and whenever the mode changes, puts back the class the element showed before a
   Suspense hide or StrictMode replay when the mode is unchanged, and restores the recorded state on every
-  cleanup. It never writes on `<body>` or `<html>`, and while the state and the mode are both unset it leaves
+  cleanup. It never writes on `<body>` or `<html>`: when the parent is one of them the class goes on the App's own root, and while the state and the mode are both unset it leaves
   the class alone. The state also holds `followsSystem` (selector `followsSystem`): `setSystemDarkMode`
   stores a mode that came from the OS and sets it, and every `setDarkMode` call, a choice, clears it. The
   wrapper sets it for `theme.defaultMode: "system"`. While it is set, the wrapper listens (its own effect,
@@ -102,8 +101,8 @@ Tailwind output is isolated. These rules are enforced on the built CSS by
   come from static maps, never from string building.
 - **Dark mode.** The `dark:` variant (`src/style/tailwind.css`, `&:where(.dark-mode, .dark-mode *)`)
   targets `.dark-mode`. The core `theme` plugin and the standalone top bar's toggle set that class on the
-  element Swagger UI is mounted in, unless that element is `<body>` or `<html>` (Theme, under Contracts, and [standalone](../../standalone/SPEC.md)); a
-  host may set it on any ancestor of `.swagger-ui` itself, `<html>` included.
+  element Swagger UI is mounted in or, in `<body>` or `<html>`, on Swagger UI's own outermost element (Theme, under Contracts, and [standalone](../../standalone/SPEC.md)); a
+  host may set it on any ancestor of `.swagger-ui`, or `.swagger-ui` itself, `<html>` included.
   On screens only: the variant sits in `@media not print`, so printing uses the light styles.
 - **Browser floor.** Tailwind v4 needs Safari 16.4, Chrome 111, and Firefox 128 for these
   utilities to apply. That is narrower than the SCSS targets (`.browserslistrc`).
