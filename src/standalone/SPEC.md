@@ -33,16 +33,17 @@ The preset contains:
 
 - **Dark mode.** The core `theme` plugin owns the `theme` state (`isDarkMode`, `setDarkMode`, `followsSystem`, `setSystemDarkMode`) and puts
   `dark-mode` on the element Swagger UI is mounted in, never on `<html>` or `<body>`, so the host page keeps
-  its own colours ([ui-shell](../core/components/SPEC.md)). The toggle reads and writes that state and sets
+  its own colours ([ui-shell](../core/components/SPEC.md)). When that element is `<body>` or `<html>`, the core puts
+  the class on Swagger UI's own outermost element instead. The toggle reads and writes that state and sets
   the class on the same element, which it finds as the parent of the layout's container, its nearest
-  `.swagger-ui`. It resolves an unset mode to the user's
+  `.swagger-ui`, or on that `.swagger-ui` itself when the parent is `<body>` or `<html>`. It resolves an unset mode to the user's
   saved choice (`localStorage["swagger-ui-theme"]`, `"light"` or `"dark"`, written only when the toggle is
   clicked and shared by every instance on the origin), then to the `theme.defaultMode` option, then to
   `prefers-color-scheme` when that is unset or `system` (`light` and `dark` ignore it). That last step is
   how the standalone layout follows the OS. It then follows clicks. Blocked or full storage counts as no
   saved choice. The dark-mode styles ship in the core CSS (`src/style/_dark-mode.scss`) under
-  `:is(.dark-mode, html.dark-mode) .swagger-ui` in `@media not print`, so embedders without this preset get dark mode from
-  `theme.defaultMode`, or by setting that class themselves, on any ancestor of `.swagger-ui` (`<html>`,
+  `.swagger-ui:is(.dark-mode, .dark-mode *, html.dark-mode *)` in `@media not print`, so embedders without this preset get dark mode from
+  `theme.defaultMode`, or by setting that class themselves, on any ancestor of `.swagger-ui` or on `.swagger-ui` itself (`<html>`,
   `<body>`, a wrapper or the mount element). The shipped `dist/index.css` gives `body` the dark
   background, and sets `color-scheme: dark` on `<html>` (the window scrollbar), when `#swagger-ui` has
   the class, on screens only.
@@ -56,7 +57,8 @@ The preset contains:
   `prefers-color-scheme`, not `theme.defaultMode`. Outside any App, or when the preset is passed in `plugins`
   instead of `presets` (the wrap does not apply), it keeps the mode in its own state, starting from the saved
   choice, then `prefers-color-scheme`, and listens to OS changes itself until a click or a saved choice.
-  It writes nothing when the element Swagger UI is mounted in is `<body>` or `<html>`. A toggle that keeps its
+  When the element Swagger UI is mounted in is `<body>` or `<html>`, it writes on its nearest `.swagger-ui`
+  instead, and nothing when that is `<body>` itself. A toggle that keeps its
   own state gives that element back the class state it had before the toggle first mounted, on unmount and
   during a Suspense hide, and its OS listener removes itself on the first change after the element left the
   document without an unmount.

@@ -164,16 +164,17 @@ describe("DarkModeToggle Component", () => {
         layout = undefined
       })
 
-      for (const [name, makeProps] of [
-        ["with the theme props", () => createProps()],
-        ["without the theme props", () => ({})],
+      for (const [name, makeProps, bare] of [
+        ["with the theme props", () => createProps(), false],
+        ["without the theme props", () => ({}), true],
       ]) {
-        it(`never writes on <body> or <html> ${name}`, () => {
+        it(`puts the class on Swagger UI's own element, never on <body> or <html> ${name}`, () => {
           setOsDark(true)
           layout = document.createElement("section")
           layout.className = "swagger-ui swagger-container"
           document.body.appendChild(layout)
-          const expectNoClass = () => {
+          const expectClasses = (dark) => {
+            expect(layout.classList.contains("dark-mode")).toBe(dark)
             expect(document.body.classList.contains("dark-mode")).toBe(false)
             expect(
               document.documentElement.classList.contains("dark-mode")
@@ -184,19 +185,42 @@ describe("DarkModeToggle Component", () => {
             attachTo: layout,
           })
           wrapper.setProps({})
-          expectNoClass()
+          expectClasses(true)
           wrapper.find(".dark-mode-toggle button").simulate("click")
           wrapper.setProps({})
-          expectNoClass()
+          expectClasses(false)
           wrapper.find(".dark-mode-toggle button").simulate("click")
           wrapper.setProps({})
-          expectNoClass()
+          expectClasses(true)
 
           expect(() => wrapper.unmount()).not.toThrow()
           wrapper = undefined
-          expectNoClass()
+          // A bare toggle gives the element back as it found it.
+          if (bare) expect(layout.classList.contains("dark-mode")).toBe(false)
+          expect(document.body.classList.contains("dark-mode")).toBe(false)
+          expect(document.documentElement.classList.contains("dark-mode")).toBe(
+            false
+          )
         })
       }
+
+      it("writes nothing anywhere when <body> itself is the .swagger-ui", () => {
+        setOsDark(true)
+        document.body.classList.add("swagger-ui")
+        layout = document.createElement("div")
+        document.body.appendChild(layout)
+        const expectNoClass = () =>
+          expect(document.querySelectorAll(".dark-mode").length).toBe(0)
+
+        wrapper = mount(<DarkModeToggle />, { attachTo: layout })
+        wrapper.setProps({})
+        expectNoClass()
+        wrapper.find(".dark-mode-toggle button").simulate("click")
+        wrapper.setProps({})
+        wrapper.find(".dark-mode-toggle button").simulate("click")
+        wrapper.setProps({})
+        expectNoClass()
+      })
     })
   })
 

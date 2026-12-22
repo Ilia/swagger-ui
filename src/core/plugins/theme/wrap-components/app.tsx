@@ -28,7 +28,8 @@ export interface ThemeAppProps {
 
 // Never write on <body> or <html> (of the element's own document, which may be
 // an iframe's): the class belongs to the element that Swagger UI is mounted in,
-// so the host page keeps its own colours.
+// so the host page keeps its own colours. In <body> or <html> it goes on Swagger
+// UI's own outermost element instead.
 const isHostRoot = (el: Element) =>
   el === el.ownerDocument.body || el === el.ownerDocument.documentElement
 
@@ -44,7 +45,8 @@ const resolve = (mode?: string) =>
 
 /**
  * Puts `dark-mode` on the mount element, the parent of a hidden span rendered
- * before the App. It records whether the element had the class before Swagger
+ * before the App (when that is `<body>` or `<html>`, on the App's own root, the
+ * span's next sibling). It records whether the element had the class before Swagger
  * UI rendered, sets the class from the theme state (else `theme.defaultMode`)
  * on mount and when the mode changes, puts back what was shown on a Suspense
  * reveal or StrictMode replay, and restores the recorded state on cleanup.
@@ -132,7 +134,14 @@ const ThemeAppWrapper = (Original: Component) => {
         set(value)
       }
       const parent = span.current?.parentElement
-      if (!parent || isHostRoot(parent)) return
+      if (!parent) return
+      // ponytail: in <body> the class lives on the App's root, so a replaced root
+      // (a layout change, a SafeRender fallback) has none until the mode changes;
+      // re-run the effect when the root changes if that matters.
+      const target = isHostRoot(parent)
+        ? span.current?.nextElementSibling
+        : parent
+      if (!target) return
       // A re-run with the mode unchanged is a Suspense reveal or a StrictMode
       // replay: put back what was shown, so a toggle that keeps its own state
       // (a bare DarkModeToggle outside any App) still matches the page.
@@ -140,13 +149,17 @@ const ThemeAppWrapper = (Original: Component) => {
         last.current && last.current.effective === effective
           ? last.current.shown
           : value
-      parent.classList.toggle("dark-mode", shown)
+      target.classList.toggle("dark-mode", shown)
       return () => {
         last.current = {
           effective,
-          shown: parent.classList.contains("dark-mode"),
+          shown: target.classList.contains("dark-mode"),
         }
-        parent.classList.toggle("dark-mode", !!hostHad.current)
+        // `hostHad` is the host's own class on the parent: it never moves onto Swagger UI's root.
+        target.classList.toggle(
+          "dark-mode",
+          target === parent && !!hostHad.current
+        )
       }
     }, [effective])
 

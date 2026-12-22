@@ -98,9 +98,11 @@ $opblock_colors: (
 );
 
 // The class goes on the element Swagger UI is mounted in, so the host page keeps its own
-// colours. `html.dark-mode` still works for pages that set the class on <html> themselves.
-:is(.dark-mode, html.dark-mode) {
-  .swagger-ui {
+// colours. It may sit on any ancestor of `.swagger-ui`, or on `.swagger-ui` itself when Swagger UI
+// is mounted in <body> or <html>. `html.dark-mode *` keeps the specificity the old
+// `html.dark-mode .swagger-ui` had.
+.swagger-ui {
+  &:is(.dark-mode, .dark-mode *, html.dark-mode *) {
     color-scheme: dark;
     color: $neutral-20;
     background: $neutral-98;
@@ -446,6 +448,10 @@ $opblock_colors: (
       a.link {
         color: $link;
       }
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
     }
 
     // ------ OPERATION ------
@@ -693,6 +699,11 @@ $opblock_colors: (
       .property-row.required .star {
         color: $error-30;
       }
+
+      .external-docs td,
+      .extension td {
+        color: $neutral-40;
+      }
     }
 
     .model-box {
@@ -825,6 +836,15 @@ $opblock_colors: (
 
       h4 {
         border-color: $neutral-80;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        // `all: inherit` would repaint the hover tint as a second layer.
+        .models-control {
+          background: none;
+        }
       }
 
       h4 span {
