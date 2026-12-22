@@ -55,7 +55,9 @@ const resolve = (mode?: string) =>
  *
  * While the mode follows the OS (`followsSystem`: `system`, until a choice) it
  * listens for `prefers-color-scheme` changes and stores them as a mode change.
- * The listener is its own effect, so it never takes part in a replay.
+ * The listener is its own effect, so it never takes part in a replay. It also
+ * removes itself on the first change after the mount element has left the
+ * document without an unmount.
  */
 const ThemeAppWrapper = (Original: Component) => {
   const ThemeApp = (props: ThemeAppProps) => {
@@ -98,9 +100,16 @@ const ThemeAppWrapper = (Original: Component) => {
       ) {
         themeActions?.setSystemDarkMode?.(mql.matches)
       }
+      // Captured, not read live: a Suspense hide detaches the ref but the node
+      // stays in the document.
+      const node = span.current
       // Read live: a change that lands after a choice but before this effect
       // is cleaned up must not cancel the choice.
       const onChange = (e: MediaQueryListEvent) => {
+        if (node && !node.isConnected) {
+          mql?.removeEventListener?.("change", onChange)
+          return
+        }
         if (themeSelectors?.followsSystem?.())
           themeActions?.setSystemDarkMode?.(e.matches)
       }
