@@ -19,7 +19,7 @@ shared component set in this directory and its containers, plus these base-prese
 - **filter**: `fn.opsFilter`, which matches operations by tag and path.
 - **deep-linking**: syncs the URL hash with expanded tags and operations, and scrolls to the
   target.
-- **theme**: the `theme` state (`isDarkMode`, `setDarkMode`) and the `App` wrapper that puts
+- **theme**: the `theme` state (`isDarkMode`, `setDarkMode`, `followsSystem`, `setSystemDarkMode`) and the `App` wrapper that puts
   `dark-mode` on the mount element from `theme.defaultMode`.
 - **safe-render**: wraps listed components in an error boundary (`fn.withErrorBoundary`), so one
   failing component renders a fallback instead of blanking the page.
@@ -41,7 +41,12 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
   `system`) before first paint and whenever the mode changes, puts back the class the element showed before a
   Suspense hide or StrictMode replay when the mode is unchanged, and restores the recorded state on every
   cleanup. It never writes on `<body>` or `<html>`, and while the state and the mode are both unset it leaves
-  the class alone.
+  the class alone. The state also holds `followsSystem` (selector `followsSystem`): `setSystemDarkMode`
+  stores a mode that came from the OS and sets it, and every `setDarkMode` call, a choice, clears it. The
+  wrapper sets it for `theme.defaultMode: "system"`. While it is set, the wrapper listens (its own effect,
+  never the layout effect) to `prefers-color-scheme` changes and stores them with `setSystemDarkMode`; the
+  listener is removed on a choice and on unmount, a change that arrives after a choice is ignored, and a
+  change made before it attached or while hidden is caught up.
 - **Lookup by name.** Components obtain one another through `getComponent(name)`, or
   `getComponent(name, true)` for a container mapped to the System, never through `import`. A
   missing name logs a warning and returns `null`, unless `{failSilently: true}` is passed.

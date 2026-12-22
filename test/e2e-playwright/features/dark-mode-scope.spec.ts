@@ -85,3 +85,38 @@ test.describe("Dark mode scope", () => {
     )
   })
 })
+
+test.describe("Shipped page (dist/index.css)", () => {
+  // The e2e page does not link the stylesheet, so each test loads the committed file itself.
+  test("makes the window scrollbar dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" })
+    await page.goto("/")
+    await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(1)
+    await page.addStyleTag({ path: "dist/index.css" })
+
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "dark")
+  })
+
+  test("keeps the window scrollbar light in light mode", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" })
+    await page.goto("/")
+    await expect(page.locator(".swagger-ui").first()).toBeVisible()
+    await page.addStyleTag({ path: "dist/index.css" })
+
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "normal")
+  })
+
+  test("follows the toggle without a reload", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" })
+    await page.goto("/")
+    await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(1)
+    await page.addStyleTag({ path: "dist/index.css" })
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "dark")
+
+    await page.getByRole("button", { name: "Switch to light mode" }).click()
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "normal")
+
+    await page.getByRole("button", { name: "Switch to dark mode" }).click()
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "dark")
+  })
+})

@@ -13,10 +13,17 @@ class TopBar extends React.Component {
   constructor(props, context) {
     super(props, context)
     this.state = { url: props.specSelectors.url(), selectedIndex: 0 }
+    this.specUrl = this.state.url
   }
 
   UNSAFE_componentWillReceiveProps(nextProps) {
-    this.setState({ url: nextProps.specSelectors.url() })
+    // Any store change re-renders the top bar (an OS theme change included): only a new
+    // definition URL replaces what the reader has typed. The selectors read the live store,
+    // so the last URL seen is kept on the instance.
+    const url = nextProps.specSelectors.url()
+    if (url === this.specUrl) return
+    this.specUrl = url
+    this.setState({ url })
   }
 
   onUrlChange =(e)=> {
