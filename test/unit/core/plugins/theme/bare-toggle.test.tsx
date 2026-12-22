@@ -481,7 +481,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
           for (let i = 0; i < clicks; i++)
             await act(async () => button().click())
           expect(isDark()).toBe(before)
-          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+          expect(label()).toBe(nameFor(before))
 
           let resolve!: () => void
           pending = new Promise<void>((r) => (resolve = r))
@@ -495,7 +495,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
           })
           expect(mountNode.querySelector("b")).toBeNull()
           expect(isDark()).toBe(before)
-          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+          expect(label()).toBe(nameFor(before))
 
           await act(async () => root!.unmount())
           root = undefined
