@@ -1,7 +1,15 @@
 /**
  * @prettier
  */
-import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react"
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react"
+
+import { ThemeContext } from "../theme-context"
 
 type Component = React.ComponentType<Record<string, unknown>>
 
@@ -42,6 +50,9 @@ const resolve = (mode?: string) =>
  * reveal or StrictMode replay, and restores the recorded state on cleanup.
  * With the state and the mode both unset it leaves the class alone.
  *
+ * It also gives a bare `DarkModeToggle` inside it the theme bindings through
+ * `ThemeContext` (see `dark-mode-toggle.tsx`), so the toggle shares this state.
+ *
  * While the mode follows the OS (`followsSystem`: `system`, until a choice) it
  * listens for `prefers-color-scheme` changes and stores them as a mode change.
  * The listener is its own effect, so it never takes part in a replay.
@@ -62,9 +73,18 @@ const ThemeAppWrapper = (Original: Component) => {
       }
       span.current = el
     }, [])
-    const effective =
-      themeSelectors?.isDarkMode?.() ??
-      resolve(getConfigs?.().theme?.defaultMode)
+    const stored = themeSelectors?.isDarkMode?.()
+    const effective = stored ?? resolve(getConfigs?.().theme?.defaultMode)
+    // `stored` is a dependency on purpose: a bare toggle's first dispatch
+    // changes it while `effective` may stay the same, and the toggle must
+    // still re-render under a memoized parent.
+    const value = useMemo(
+      () =>
+        themeSelectors && themeActions
+          ? { themeSelectors, themeActions }
+          : null,
+      [themeSelectors, themeActions, stored]
+    )
     const follows = themeSelectors?.followsSystem?.() === true
 
     useEffect(() => {
@@ -106,7 +126,7 @@ const ThemeAppWrapper = (Original: Component) => {
       if (!parent || isHostRoot(parent)) return
       // A re-run with the mode unchanged is a Suspense reveal or a StrictMode
       // replay: put back what was shown, so a toggle that keeps its own state
-      // (a bare DarkModeToggle) still matches the page.
+      // (a bare DarkModeToggle outside any App) still matches the page.
       const shown =
         last.current && last.current.effective === effective
           ? last.current.shown
@@ -124,7 +144,9 @@ const ThemeAppWrapper = (Original: Component) => {
     return (
       <>
         <span hidden ref={spanRef} />
-        <Original {...props} />
+        <ThemeContext.Provider value={value}>
+          <Original {...props} />
+        </ThemeContext.Provider>
       </>
     )
   }

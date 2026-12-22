@@ -48,14 +48,12 @@ The preset contains:
   While no choice was made (the OS decided the mode), the page follows OS changes live: with the container
   props the core's App listens, and the toggle stores the OS mode with `setSystemDarkMode`; a click, a saved
   choice, `light` / `dark` and `setDarkMode` stop it.
-  Rendered without the container flag (`getComponent("DarkModeToggle")`), the toggle keeps the mode in
-  its own state, starting from the saved choice, then `prefers-color-scheme`, and neither reads nor writes the `theme` state.
-  A bare toggle ignores `theme.defaultMode`, as before, so until it is clicked it follows the OS under any
-  mode, now including changes made while the page is open: it listens itself, and stops after a click or with
-  a saved choice. With `theme.defaultMode: "system"`, a custom top bar that renders the bare toggle
-  (`getComponent("DarkModeToggle")`, without the container props) does not fully stop following the OS after a
-  click or with a saved choice. When the OS mode changes, the page switches to the OS mode while the button
-  still shows the reader's choice; the next Swagger UI state update switches the page back to that choice (a
-  top bar that is itself a container re-renders the toggle in the next commit, so the page goes back at
-  once). The default top bar, a toggle rendered with the container props (`getComponent("DarkModeToggle",
-  true)`), the base layout and `light` / `dark` modes are not affected. Tracked in #65.
+  Rendered without the container flag (`getComponent("DarkModeToggle")`) inside an App, the toggle reads and
+  writes the same `theme` state: the core theme plugin wraps `DarkModeToggle` and hands it the bindings
+  through an internal context, so a click, the OS and `themeActions.setDarkMode` all agree, and the App's
+  listener follows the OS, not the toggle. It still resolves an unset mode from the saved choice, then
+  `prefers-color-scheme`, not `theme.defaultMode`. Outside any App, or when the preset is passed in `plugins`
+  instead of `presets` (the wrap does not apply), it keeps the mode in its own state, starting from the saved
+  choice, then `prefers-color-scheme`, and listens to OS changes itself until a click or a saved choice.
+  The default top bar, a toggle rendered with the container props (`getComponent("DarkModeToggle", true)`),
+  the base layout and `light` / `dark` modes work as before.
