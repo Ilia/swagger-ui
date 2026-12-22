@@ -47,6 +47,9 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
   never the layout effect) to `prefers-color-scheme` changes and stores them with `setSystemDarkMode`; the
   listener is removed on a choice and on unmount, a change that arrives after a choice is ignored, and a
   change made before it attached or while hidden is caught up.
+  The plugin also wraps `DarkModeToggle` and gives it the theme bindings (`themeSelectors`, `themeActions`)
+  through an internal `ThemeContext` that the App wrapper provides; props passed by a container win. Outside
+  an App there is no context and the toggle keeps its own state.
 - **Lookup by name.** Components obtain one another through `getComponent(name)`, or
   `getComponent(name, true)` for a container mapped to the System, never through `import`. A
   missing name logs a warning and returns `null`, unless `{failSilently: true}` is passed.
