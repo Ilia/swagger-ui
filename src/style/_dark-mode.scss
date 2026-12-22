@@ -15,6 +15,7 @@ $neutral-100: #080a0b;
 
 $success-30: #4ac966;
 $error-30: #ff5f5f;
+$error-20: #ff9b9b;
 
 $authorize-button: #3ece90;
 $link: #51a8ff;
@@ -510,8 +511,8 @@ $opblock_colors: (
           box-shadow: none;
 
           &.cancel {
-            color: $error-30;
-            border-color: $error-30;
+            color: $error-20;
+            border-color: $error-20;
           }
         }
       }
