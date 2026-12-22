@@ -19,7 +19,7 @@ const usePrevious = (value) => {
 const useTabs = ({
   initialTab,
   isExecute,
-  schema,
+  hasSchema,
   example,
   specPath,
   layoutActions,
@@ -33,7 +33,7 @@ const useTabs = ({
 
   const showModelByDefault = !!(
     initialTab === tabs.model &&
-    schema &&
+    hasSchema &&
     !isExecute
   )
   const showModel = layoutSelectors.isShown(tabKey, showModelByDefault)
@@ -87,10 +87,15 @@ const ModelExample = ({
   const modelTabId = randomBytes(5).toString("base64")
   const modelPanelId = randomBytes(5).toString("base64")
   const isOAS3 = specSelectors.isOAS3()
+  // `false` is a schema only in the 2020-12 dialect (OpenAPI 3.1 and 3.2)
+  const hasSchema =
+    !!schema ||
+    (schema === false &&
+      !!(specSelectors.isOAS31?.() || specSelectors.isOAS32?.()))
   const { activeTab, tabs, onTabChange } = useTabs({
     initialTab: defaultModelRendering,
     isExecute,
-    schema,
+    hasSchema,
     example,
     specPath,
     layoutActions,
@@ -116,7 +121,7 @@ const ModelExample = ({
             {isExecute ? "Edit Value" : "Example Value"}
           </button>
         </li>
-        {schema && (
+        {hasSchema && (
           <li
             className={cx("tabitem", { active: activeTab === tabs.model })}
             role="presentation"
@@ -183,11 +188,14 @@ const ModelExample = ({
 
 ModelExample.propTypes = {
   getComponent: PropTypes.func.isRequired,
-  specSelectors: PropTypes.shape({ isOAS3: PropTypes.func.isRequired })
-    .isRequired,
+  specSelectors: PropTypes.shape({
+    isOAS3: PropTypes.func.isRequired,
+    isOAS31: PropTypes.func,
+    isOAS32: PropTypes.func,
+  }).isRequired,
   layoutActions: PropTypes.object.isRequired,
   layoutSelectors: PropTypes.object.isRequired,
-  schema: PropTypes.object.isRequired,
+  schema: PropTypes.oneOfType([PropTypes.object, PropTypes.bool]).isRequired,
   example: PropTypes.any.isRequired,
   isExecute: PropTypes.bool,
   getConfigs: PropTypes.func.isRequired,

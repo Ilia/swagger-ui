@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info:
+  title: Request bodies with boolean schemas
+  version: 1.0.0
+paths:
+  /true:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: true
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: true
+  /false:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: false
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: false

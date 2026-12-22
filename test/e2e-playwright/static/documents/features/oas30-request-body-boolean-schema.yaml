@@ -1,0 +1,14 @@
+openapi: 3.0.4
+info:
+  title: Request body with a boolean schema, invalid in 3.0 on purpose
+  version: 1.0.0
+paths:
+  /false:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: false
+      responses:
+        "200":
+          description: ok

@@ -5,7 +5,7 @@ import ImPropTypes from "react-immutable-proptypes"
 export default class ModelWrapper extends Component {
 
   static propTypes = {
-    schema: PropTypes.object.isRequired,
+    schema: PropTypes.oneOfType([PropTypes.object, PropTypes.bool]).isRequired,
     name: PropTypes.string,
     displayName: PropTypes.string,
     fullPath: PropTypes.array.isRequired,

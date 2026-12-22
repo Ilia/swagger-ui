@@ -127,4 +127,66 @@ describe("<ModelExample/>", function(){
       expect(wrapper.find("div > div").find(ModelComponent).props().expandDepth).toBe(expandDepth)
   })
 
+  describe("boolean schemas", () => {
+    const oas = (isOAS31, isOAS32, isOAS3 = true) => ({
+      isOAS3: () => isOAS3,
+      isOAS31: () => isOAS31,
+      isOAS32: () => isOAS32,
+    })
+    const tabNames = (wrapper) =>
+      wrapper.find("div > ul.tab").children().map((n) => n.text())
+
+    it("shows the Schema tab for schema: false in OpenAPI 3.1", () => {
+      props.schema = false
+      props.specSelectors = oas(true, false)
+      props.getConfigs = () => ({ defaultModelRendering: "example" })
+      const wrapper = shallow(<ModelExample {...props} />)
+
+      expect(tabNames(wrapper)).toEqual(["Example Value", "Schema"])
+    })
+
+    it("shows the Schema tab for schema: false in OpenAPI 3.2", () => {
+      props.schema = false
+      props.specSelectors = oas(false, true)
+      props.getConfigs = () => ({ defaultModelRendering: "example" })
+      const wrapper = shallow(<ModelExample {...props} />)
+
+      expect(tabNames(wrapper)).toEqual(["Example Value", "Schema"])
+    })
+
+    it("opens the Schema tab for schema: false with defaultModelRendering=model", () => {
+      props.schema = false
+      props.specSelectors = oas(true, false)
+      const wrapper = shallow(<ModelExample {...props} />)
+      const tabs = wrapper.find("div > ul.tab").children()
+
+      expect(tabs.at(1).hasClass("active")).toEqual(true)
+      expect(wrapper.find(ModelComponent).props().schema).toBe(false)
+    })
+
+    it("renders schema: true in the Schema tab", () => {
+      props.schema = true
+      props.specSelectors = oas(true, false)
+      const wrapper = shallow(<ModelExample {...props} />)
+
+      expect(wrapper.find(ModelComponent).props().schema).toBe(true)
+    })
+
+    it("has no Schema tab for schema: false in OpenAPI 3.0", () => {
+      props.schema = false
+      props.specSelectors = oas(false, false)
+      const wrapper = shallow(<ModelExample {...props} />)
+
+      expect(tabNames(wrapper)).toEqual(["Example Value"])
+      expect(wrapper.find(ModelComponent)).toHaveLength(0)
+    })
+
+    it("has no Schema tab for schema: false in OpenAPI 2.0", () => {
+      props.schema = false
+      props.specSelectors = oas(false, false, false)
+      const wrapper = shallow(<ModelExample {...props} />)
+
+      expect(tabNames(wrapper)).toEqual(["Example Value"])
+    })
+  })
 })
