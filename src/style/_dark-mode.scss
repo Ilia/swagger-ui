@@ -569,6 +569,16 @@ $opblock_colors: (
         background: $link;
         border-color: $link;
         color: $neutral-100;
+
+        // Two tones: no single colour reaches 3:1 against both $link and the
+        // operation backgrounds. The z-index keeps Clear's border off the band.
+        &:focus-visible {
+          position: relative;
+          z-index: 1;
+          outline: 2px solid $neutral-10;
+          outline-offset: 2px;
+          box-shadow: 0 0 0 2px $neutral-100;
+        }
       }
 
       .btn.btn-clear {
