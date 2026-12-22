@@ -10,8 +10,8 @@ const setup = () => {
   let url = "/a.yaml"
   const specSelectors = { url: () => url, loadingStatus: () => "success" }
   const components = {
-    Button: (props) => <button {...props} />,
-    Link: ({ children }) => <a>{children}</a>,
+    Button: (props: React.ComponentProps<"button">) => <button {...props} />,
+    Link: ({ children }: React.PropsWithChildren) => <a>{children}</a>,
     Logo: () => <span />,
     DarkModeToggle: () => null,
   }
@@ -21,13 +21,15 @@ const setup = () => {
     layoutActions: {},
     authActions: {},
     getConfigs: () => ({}),
-    getComponent: (name) => components[name],
+    getComponent: (name: keyof typeof components) => components[name],
   }
-  const wrapper = mount(<TopBar {...props} />)
+  const wrapper = mount(
+    <TopBar {...(props as unknown as React.ComponentProps<typeof TopBar>)} />
+  )
   return {
     wrapper,
     input: () => wrapper.find("input#download-url-input"),
-    setUrl: (next) => {
+    setUrl: (next: string) => {
       url = next
     },
   }

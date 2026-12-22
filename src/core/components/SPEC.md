@@ -19,7 +19,7 @@ shared component set in this directory and its containers, plus these base-prese
 - **filter**: `fn.opsFilter`, which matches operations by tag and path.
 - **deep-linking**: syncs the URL hash with expanded tags and operations, and scrolls to the
   target.
-- **theme**: the `theme` state (`isDarkMode`, `setDarkMode`) and the `App` wrapper that puts
+- **theme**: the `theme` state (`isDarkMode`, `setDarkMode`, `followsSystem`, `setSystemDarkMode`) and the `App` wrapper that puts
   `dark-mode` on the mount element from `theme.defaultMode`.
 - **safe-render**: wraps listed components in an error boundary (`fn.withErrorBoundary`), so one
   failing component renders a fallback instead of blanking the page.

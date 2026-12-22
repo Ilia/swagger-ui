@@ -168,9 +168,11 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     page,
   }) => {
     await open(page, STANDALONE, "light")
-    void page.emulateMedia({ colorScheme: "dark" })
-    void page.emulateMedia({ colorScheme: "light" })
-    await page.emulateMedia({ colorScheme: "dark" })
+    await Promise.all([
+      page.emulateMedia({ colorScheme: "dark" }),
+      page.emulateMedia({ colorScheme: "light" }),
+      page.emulateMedia({ colorScheme: "dark" }),
+    ])
 
     await dark(page, true)
     await expect(button(page)).toHaveAttribute("aria-pressed", "true")

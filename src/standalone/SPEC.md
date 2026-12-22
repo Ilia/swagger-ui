@@ -31,7 +31,7 @@ The preset contains:
 
 ## Contracts
 
-- **Dark mode.** The core `theme` plugin owns the `theme` state (`isDarkMode`, `setDarkMode`) and puts
+- **Dark mode.** The core `theme` plugin owns the `theme` state (`isDarkMode`, `setDarkMode`, `followsSystem`, `setSystemDarkMode`) and puts
   `dark-mode` on the element Swagger UI is mounted in, never on `<html>` or `<body>`, so the host page keeps
   its own colours ([ui-shell](../core/components/SPEC.md)). The toggle reads and writes that state and sets
   the class on the same element, which it finds as the parent of the layout's container, its nearest
