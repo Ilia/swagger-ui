@@ -67,7 +67,7 @@ test.describe("PUT section headers in dark mode", () => {
 
     await put.locator(".try-out__btn").click()
     const cancel = put.locator(".try-out__btn.cancel")
-    await expect(cancel).toHaveCSS("color", "rgb(255, 95, 95)")
+    await expect(cancel).toHaveCSS("color", "rgb(255, 155, 155)")
     expect(await contrastOn(cancel, HEADER), "Cancel").toBeGreaterThanOrEqual(
       MIN_CONTRAST
     )
