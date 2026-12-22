@@ -172,7 +172,7 @@ Opt-in preview: renders the Schemas/Models section and the Schema tab of every O
 
 #### `theme`: PropTypes.shape({ defaultMode: PropTypes.oneOf(["system", "light", "dark"]) })
 
-Sets whether Swagger UI is light or dark. `"dark"` and `"light"` fix the mode; `"system"` uses the operating system's light or dark setting when the component mounts. When `theme` is not set, Swagger UI stays light. Any other `defaultMode` value is treated as `"system"`.
+Sets whether Swagger UI is light or dark. `"dark"` and `"light"` fix the mode; `"system"` uses the operating system's light or dark setting when the component mounts and follows its changes while mounted. When `theme` is not set, Swagger UI stays light. Any other `defaultMode` value is treated as `"system"`.
 
 Dark mode is the `dark-mode` class on the element that contains `<SwaggerUI />`, so render it inside a wrapper element of its own:
 

@@ -31,7 +31,7 @@ The preset contains:
 
 ## Contracts
 
-- **Dark mode.** The core `theme` plugin owns the `theme` state (`isDarkMode`, `setDarkMode`) and puts
+- **Dark mode.** The core `theme` plugin owns the `theme` state (`isDarkMode`, `setDarkMode`, `followsSystem`, `setSystemDarkMode`) and puts
   `dark-mode` on the element Swagger UI is mounted in, never on `<html>` or `<body>`, so the host page keeps
   its own colours ([ui-shell](../core/components/SPEC.md)). The toggle reads and writes that state and sets
   the class on the same element, which it finds as the parent of the layout's container, its nearest
@@ -45,5 +45,17 @@ The preset contains:
   `theme.defaultMode`, or by setting that class themselves, on any ancestor of `.swagger-ui` (`<html>`,
   `<body>`, a wrapper or the mount element). The shipped `dist/index.css` gives `body` the dark
   background when `#swagger-ui` has the class.
+  While no choice was made (the OS decided the mode), the page follows OS changes live: with the container
+  props the core's App listens, and the toggle stores the OS mode with `setSystemDarkMode`; a click, a saved
+  choice, `light` / `dark` and `setDarkMode` stop it.
   Rendered without the container flag (`getComponent("DarkModeToggle")`), the toggle keeps the mode in
   its own state, starting from the saved choice, then `prefers-color-scheme`, and neither reads nor writes the `theme` state.
+  A bare toggle ignores `theme.defaultMode`, as before, so until it is clicked it follows the OS under any
+  mode, now including changes made while the page is open: it listens itself, and stops after a click or with
+  a saved choice. With `theme.defaultMode: "system"`, a custom top bar that renders the bare toggle
+  (`getComponent("DarkModeToggle")`, without the container props) does not fully stop following the OS after a
+  click or with a saved choice. When the OS mode changes, the page switches to the OS mode while the button
+  still shows the reader's choice; the next Swagger UI state update switches the page back to that choice (a
+  top bar that is itself a container re-renders the toggle in the next commit, so the page goes back at
+  once). The default top bar, a toggle rendered with the container props (`getComponent("DarkModeToggle",
+  true)`), the base layout and `light` / `dark` modes are not affected. Tracked in #65.
