@@ -91,7 +91,7 @@ test.describe("TRACE operation colours", () => {
 
     await trace.locator(".try-out__btn").click()
     const cancel = trace.locator(".try-out__btn.cancel")
-    await expect(cancel).toHaveCSS("color", "rgb(255, 95, 95)")
+    await expect(cancel).toHaveCSS("color", "rgb(255, 155, 155)")
     expect(
       await contrastOn(cancel, ".opblock-section-header"),
       "Cancel"
