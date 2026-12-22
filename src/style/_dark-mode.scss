@@ -446,6 +446,10 @@ $opblock_colors: (
       a.link {
         color: $link;
       }
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
     }
 
     // ------ OPERATION ------
@@ -830,6 +834,15 @@ $opblock_colors: (
 
       h4 {
         border-color: $neutral-80;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        // `all: inherit` would repaint the hover tint as a second layer.
+        .models-control {
+          background: none;
+        }
       }
 
       h4 span {

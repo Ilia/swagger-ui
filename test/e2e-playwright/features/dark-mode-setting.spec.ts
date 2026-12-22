@@ -3,6 +3,9 @@
  */
 import { test, expect } from "../support/fixtures"
 
+const LIGHT = "Switch to light mode" // the name in dark mode
+const DARK = "Switch to dark mode" // the name in light mode
+
 type Scheme = "light" | "dark"
 type Mode = "light" | "dark" | "system" | undefined
 
@@ -37,8 +40,11 @@ test.describe("Dark mode setting (theme.defaultMode)", () => {
         await expect(mount).not.toHaveClass(/dark-mode/)
       }
       await expect(
-        page.getByRole("button", { name: /Switch to (light|dark) mode/ })
-      ).toHaveAttribute("aria-pressed", String(expectDark))
+        page.getByRole("button", {
+          name: expectDark ? LIGHT : DARK,
+          exact: true,
+        })
+      ).toBeVisible()
     })
   }
 

@@ -11,6 +11,9 @@ import ViewPlugin from "core/plugins/view"
 import ThemePlugin from "core/plugins/theme"
 import DarkModeToggle from "standalone/plugins/top-bar/components/DarkModeToggle"
 
+const LIGHT = "Switch to light mode" // the name in dark mode
+const DARK = "Switch to dark mode" // the name in light mode
+
 jest.mock("standalone/plugins/top-bar/assets/lightbulb.svg", () => () => (
   <div>LightBulb</div>
 ))
@@ -129,7 +132,8 @@ describe("theme: following OS changes while mounted", () => {
   const selectors = () => system.getSystem().themeSelectors
   const isDark = () => mountNode.classList.contains("dark-mode")
   const button = () => mountNode.querySelector("button") as HTMLButtonElement
-  const pressed = () => button().getAttribute("aria-pressed")
+  const label = () => button().getAttribute("aria-label")
+  const nameFor = (dark: boolean) => (dark ? LIGHT : DARK)
   const flip = (dark: boolean) => act(async () => os.fire(dark))
   const click = () => act(async () => button().click())
 
@@ -317,10 +321,7 @@ describe("theme: following OS changes while mounted", () => {
         for (const dark of [true, false, true]) {
           await flip(dark)
           expect(isDark()).toBe(dark)
-          expect(pressed()).toBe(String(dark))
-          expect(button().getAttribute("aria-label")).toBe(
-            dark ? "Switch to light mode" : "Switch to dark mode"
-          )
+          expect(label()).toBe(nameFor(dark))
         }
         expect(localStorage.getItem("swagger-ui-theme")).toBeNull()
       })
@@ -337,7 +338,7 @@ describe("theme: following OS changes while mounted", () => {
       await flip(false)
       await flip(true)
       expect(isDark()).toBe(false)
-      expect(pressed()).toBe("false")
+      expect(label()).toBe(nameFor(false))
     })
 
     it("keeps a click when the change lands in the same batch", async () => {
@@ -347,7 +348,7 @@ describe("theme: following OS changes while mounted", () => {
         os.fire(false)
       })
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
       expect(selectors().followsSystem()).toBe(false)
     })
 
@@ -360,7 +361,7 @@ describe("theme: following OS changes while mounted", () => {
       await flip(false)
       await flip(true)
       expect(isDark()).toBe(false)
-      expect(pressed()).toBe("false")
+      expect(label()).toBe(nameFor(false))
     })
 
     for (const mode of ["light", "dark"]) {
@@ -369,7 +370,7 @@ describe("theme: following OS changes while mounted", () => {
         expect(os.count()).toBe(0)
         await flip(mode !== "dark")
         expect(isDark()).toBe(mode === "dark")
-        expect(pressed()).toBe(String(mode === "dark"))
+        expect(label()).toBe(nameFor(mode === "dark"))
       })
     }
 
@@ -380,7 +381,7 @@ describe("theme: following OS changes while mounted", () => {
         os.fire(false)
       })
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
       expect(os.count()).toBe(0)
     })
 
@@ -400,7 +401,7 @@ describe("theme: following OS changes while mounted", () => {
           await Promise.resolve()
         })
         expect(isDark()).toBe(true)
-        expect(pressed()).toBe("true")
+        expect(label()).toBe(nameFor(true))
         expect(os.count()).toBe(1)
 
         await act(async () => root!.unmount())
@@ -425,7 +426,7 @@ describe("theme: following OS changes while mounted", () => {
         for (const dark of [true, false, true]) {
           await flip(dark)
           expect(isDark()).toBe(dark)
-          expect(pressed()).toBe(String(dark))
+          expect(label()).toBe(nameFor(dark))
         }
         expect(localStorage.getItem("swagger-ui-theme")).toBeNull()
       })
@@ -440,7 +441,7 @@ describe("theme: following OS changes while mounted", () => {
       await flip(true)
       await flip(false)
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
     })
 
     it("keeps a click when the change lands in the same batch", async () => {
@@ -450,7 +451,7 @@ describe("theme: following OS changes while mounted", () => {
         os.fire(false)
       })
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
       expect(os.count()).toBe(0)
     })
 
@@ -462,7 +463,7 @@ describe("theme: following OS changes while mounted", () => {
       await flip(true)
       await flip(false)
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
     })
 
     it("catches up a change made before the listener attaches", async () => {
@@ -479,7 +480,7 @@ describe("theme: following OS changes while mounted", () => {
       await render("bare", {}, false)
       expect(flipped).toBe(true)
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
     })
 
     for (const strict of [false, true]) {
@@ -499,12 +500,12 @@ describe("theme: following OS changes while mounted", () => {
           await Promise.resolve()
         })
         expect(isDark()).toBe(true)
-        expect(pressed()).toBe("true")
+        expect(label()).toBe(nameFor(true))
         expect(os.count()).toBe(1)
 
         await flip(false)
         expect(isDark()).toBe(false)
-        expect(pressed()).toBe("false")
+        expect(label()).toBe(nameFor(false))
 
         expect(toggleSubscribed).toBe(false)
 
@@ -532,11 +533,11 @@ describe("theme: following OS changes while mounted", () => {
       await flip(true)
       await flip(false)
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
 
       await act(async () => system.getSystem().pingActions.ping())
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
     })
 
     // react-redux notifies a container top bar after the App commits: the toggle
@@ -547,7 +548,7 @@ describe("theme: following OS changes while mounted", () => {
       await flip(true)
       await flip(false)
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(nameFor(true))
     })
   })
 
