@@ -41,11 +41,11 @@ The preset contains:
   `prefers-color-scheme` when that is unset or `system` (`light` and `dark` ignore it). That last step is
   how the standalone layout follows the OS. It then follows clicks. Blocked or full storage counts as no
   saved choice. The dark-mode styles ship in the core CSS (`src/style/_dark-mode.scss`) under
-  `:is(.dark-mode, html.dark-mode) .swagger-ui`, so embedders without this preset get dark mode from
+  `:is(.dark-mode, html.dark-mode) .swagger-ui` in `@media not print`, so embedders without this preset get dark mode from
   `theme.defaultMode`, or by setting that class themselves, on any ancestor of `.swagger-ui` (`<html>`,
   `<body>`, a wrapper or the mount element). The shipped `dist/index.css` gives `body` the dark
   background, and sets `color-scheme: dark` on `<html>` (the window scrollbar), when `#swagger-ui` has
-  the class.
+  the class, on screens only.
   While no choice was made (the OS decided the mode), the page follows OS changes live: with the container
   props the core's App listens, and the toggle stores the OS mode with `setSystemDarkMode`; a click, a saved
   choice, `light` / `dark` and `setDarkMode` stop it.
@@ -56,5 +56,9 @@ The preset contains:
   `prefers-color-scheme`, not `theme.defaultMode`. Outside any App, or when the preset is passed in `plugins`
   instead of `presets` (the wrap does not apply), it keeps the mode in its own state, starting from the saved
   choice, then `prefers-color-scheme`, and listens to OS changes itself until a click or a saved choice.
+  It writes nothing when the element Swagger UI is mounted in is `<body>` or `<html>`. A toggle that keeps its
+  own state gives that element back the class state it had before the toggle first mounted, on unmount and
+  during a Suspense hide, and its OS listener removes itself on the first change after the element left the
+  document without an unmount.
   The default top bar, a toggle rendered with the container props (`getComponent("DarkModeToggle", true)`),
   the base layout and `light` / `dark` modes work as before.

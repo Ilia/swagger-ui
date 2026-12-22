@@ -15,15 +15,17 @@ body {
     background: #fafafa;
 }
 
-body:has(> #swagger-ui.dark-mode) {
-    background: #1c2022;
+@media not print {
+    body:has(> #swagger-ui.dark-mode) {
+        background: #1c2022;
+    }
+
+    html:has(> body > #swagger-ui.dark-mode) {
+        color-scheme: dark;
+    }
 }
 
-html:has(> body > #swagger-ui.dark-mode) {
-    color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
     body:has(> #swagger-ui:empty) {
         background: #1c2022;
     }
