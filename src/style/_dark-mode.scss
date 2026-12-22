@@ -738,7 +738,8 @@ $opblock_colors: (
             color: $neutral-20;
           }
 
-          &--secondary {
+          &--secondary,
+          &--extension {
             color: $neutral-40;
           }
         }
@@ -752,6 +753,10 @@ $opblock_colors: (
             color: $error-30;
             border-color: $error-30;
           }
+        }
+
+        &--description {
+          color: $neutral-40;
         }
 
         &--\$vocabulary {
