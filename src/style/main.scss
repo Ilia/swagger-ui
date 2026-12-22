@@ -28,4 +28,7 @@
 }
 
 // Themes must live outside of the '.swagger-ui' class to target HTML parent.
-@include meta.load-css("dark-mode");
+// Screens only: printing from dark mode uses the light styles.
+@media not print {
+  @include meta.load-css("dark-mode");
+}
