@@ -8,7 +8,13 @@
 @import "tailwindcss/utilities.css" layer(swagger-ui.utilities) prefix(sui)
   important source("..");
 
-@custom-variant dark (&:where(.dark-mode, .dark-mode *));
+@custom-variant dark {
+  @media not print {
+    &:where(.dark-mode, .dark-mode *) {
+      @slot;
+    }
+  }
+}
 
 /*
  * JSON Schema renderer palette (json-schema-unified), copied from the SCSS
