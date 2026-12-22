@@ -79,7 +79,7 @@ export const KEYWORD_NAME = {
   secondary:
     "sui:ml-[20px] sui:text-[12px] sui:font-bold sui:text-json-schema-secondary sui:italic sui:dark:text-json-schema-dark-muted",
   extension:
-    "sui:ml-[20px] sui:text-[12px] sui:font-bold sui:text-json-schema-extension sui:italic",
+    "sui:ml-[20px] sui:text-[12px] sui:font-bold sui:text-json-schema-extension sui:italic sui:dark:text-json-schema-dark-muted",
 } as const
 
 /** `.json-schema-2020-12-keyword__value--{primary,secondary,extension,warning}`. */
@@ -183,7 +183,7 @@ export const VOCABULARY_URI = {
  * own `.markdown p` margin (utilities are `!important`), as the SCSS rule did.
  */
 export const DESCRIPTION =
-  "sui:text-json-schema-secondary sui:text-[12px] sui:[&_p]:m-0"
+  "sui:text-json-schema-secondary sui:text-[12px] sui:[&_p]:m-0 sui:dark:text-json-schema-dark-muted"
 
 /**
  * The Schema tab's `Model` root, inside json-schema-5's `.model-box`
