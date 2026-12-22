@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "variables" as *;
 @use "type";
 
@@ -24,7 +25,7 @@
     padding: 0 5px;
 
     border-radius: 4px;
-    background: rgba($info-code-background-color, 0.05);
+    background: color.mix($info-code-background-color, $white, 5%);
 
     @include type.text_code($info-code-font-color);
   }
@@ -32,4 +33,10 @@
   pre > code {
     display: block;
   }
+}
+
+// Deprecated operations fade to 60%, which leaves the standard inline code colour at 3.2:1.
+// Dark mode doesn't fade them and its own `code` rule is more specific.
+.opblock-deprecated :is(.markdown, .renderedMarkdown) code {
+  color: color.adjust($color-head, $lightness: -42%);
 }
