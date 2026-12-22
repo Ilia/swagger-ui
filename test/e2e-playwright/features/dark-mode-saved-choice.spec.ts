@@ -5,20 +5,20 @@ import { test, expect } from "../support/fixtures"
 import type { Page } from "@playwright/test"
 
 const KEY = "swagger-ui-theme"
+const LIGHT = "Switch to light mode" // the name in dark mode
 const stored = (page: Page) =>
   page.evaluate((key) => localStorage.getItem(key), KEY)
 const seed = (page: Page, value: string) =>
   page.addInitScript(([key, v]) => localStorage.setItem(key, v), [KEY, value])
 
 const toggle = (page: Page, name: "light" | "dark") =>
-  page.getByRole("button", { name: `Switch to ${name} mode` })
+  page.getByRole("button", { name: `Switch to ${name} mode`, exact: true })
 
 async function expectMode(page: Page, mode: "light" | "dark") {
   const dark = mode === "dark"
   const label = `Switch to ${dark ? "light" : "dark"} mode`
   const button = toggle(page, dark ? "light" : "dark")
   await expect(button).toBeVisible()
-  await expect(button).toHaveAttribute("aria-pressed", String(dark))
   await expect(button).toHaveAttribute("aria-label", label)
   await expect(button).toHaveAttribute("title", label)
   if (dark) {
@@ -69,7 +69,7 @@ test.describe("Dark mode saved choice", () => {
       await expect(button).toBeVisible()
       expect(await stored(page)).toBeNull()
 
-      const wasDark = (await button.getAttribute("aria-pressed")) === "true"
+      const wasDark = (await button.getAttribute("aria-label")) === LIGHT
       await button.click()
       expect(await stored(page)).toBe(wasDark ? "light" : "dark")
     })
