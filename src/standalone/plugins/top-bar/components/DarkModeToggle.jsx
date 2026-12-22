@@ -26,14 +26,24 @@ class DarkModeToggle extends Component {
     this.rootRef = React.createRef()
     this.state = { isDarkMode: undefined, followsSystem: false }
     this.toggleIsDarkMode = this.toggleIsDarkMode.bind(this)
-    this.onSystemChange = (e) =>
+    this.onSystemChange = (e) => {
+      // The element left the document without an unmount: stop listening.
+      if (this.rootRef.current?.isConnected === false) {
+        this.unsubscribeSystem()
+        return
+      }
       this.setState((s) => (s.followsSystem ? { isDarkMode: e.matches } : null))
+    }
   }
 
   // The element Swagger UI is mounted in: the parent of the toggle's nearest `.swagger-ui`,
-  // which is the layout's container.
+  // which is the layout's container. Never `<body>` or `<html>`: the class would outlive
+  // Swagger UI and turn the host page dark.
   getMountElement() {
-    return this.rootRef.current?.closest(".swagger-ui")?.parentElement
+    const el = this.rootRef.current?.closest(".swagger-ui")?.parentElement
+    if (!el) return el
+    const doc = el.ownerDocument
+    return el === doc.body || el === doc.documentElement ? null : el
   }
 
   // `followsSystem` is true when the value comes from the OS and no choice was made.
@@ -71,6 +81,12 @@ class DarkModeToggle extends Component {
   }
 
   componentDidMount() {
+    // A toggle that keeps its own state gives the element back as it found it. The first
+    // mount only: a Suspense reveal or a StrictMode replay must not record its own class.
+    if (!this.hasThemeState() && this.hostHad === undefined) {
+      this.host = this.getMountElement()
+      if (this.host) this.hostHad = this.host.classList.contains("dark-mode")
+    }
     if (this.isDarkMode() === undefined) {
       const { isDarkMode, followsSystem } = this.getDefaultMode()
       if (!this.hasThemeState()) this.setState({ isDarkMode, followsSystem })
@@ -92,6 +108,7 @@ class DarkModeToggle extends Component {
 
   componentWillUnmount() {
     this.unsubscribeSystem()
+    this.host?.classList.toggle("dark-mode", this.hostHad)
   }
 
   // Only a bare toggle listens itself; with the container props the core's App does.

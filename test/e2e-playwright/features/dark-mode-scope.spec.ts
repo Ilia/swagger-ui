@@ -56,6 +56,29 @@ test.describe("Dark mode scope", () => {
     expect(dark).toEqual(light)
   })
 
+  test("leaves no dark class and no host change once Swagger UI's element is removed", async ({
+    page,
+  }) => {
+    const afterRemoval = async () => {
+      await page.addStyleTag({ path: "dist/index.css" })
+      await page.evaluate(() => document.getElementById("swagger-ui")!.remove())
+      expect(await page.locator(".dark-mode").count()).toBe(0)
+      return hostStyles(page)
+    }
+
+    await page.emulateMedia({ colorScheme: "light" })
+    await page.goto("/")
+    await expect(page.locator(".swagger-ui").first()).toBeVisible()
+    const light = await afterRemoval()
+
+    await page.emulateMedia({ colorScheme: "dark" })
+    await page.goto("/")
+    await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(1)
+    const dark = await afterRemoval()
+
+    expect(dark).toEqual(light)
+  })
+
   test("puts the class on the mount element, not on <html>", async ({
     page,
   }) => {
