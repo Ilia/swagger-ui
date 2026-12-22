@@ -104,6 +104,7 @@ Tailwind output is isolated. These rules are enforced on the built CSS by
   targets `.dark-mode`. The core `theme` plugin and the standalone top bar's toggle set that class on the
   element Swagger UI is mounted in, unless that element is `<body>` or `<html>` (Theme, under Contracts, and [standalone](../../standalone/SPEC.md)); a
   host may set it on any ancestor of `.swagger-ui` itself, `<html>` included.
+  On screens only: the variant sits in `@media not print`, so printing uses the light styles.
 - **Browser floor.** Tailwind v4 needs Safari 16.4, Chrome 111, and Firefox 128 for these
   utilities to apply. That is narrower than the SCSS targets (`.browserslistrc`).
 
