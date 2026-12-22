@@ -38,7 +38,7 @@ $opblock_colors: (
     #272c34,
     #495361,
     #262e36,
-    #6a6a6a,
+    #8c969a,
   ),
   put: (
     #27201e,
@@ -206,7 +206,7 @@ $opblock_colors: (
       }
     }
 
-    // A deprecated operation is drawn at 60% opacity, which takes $link below 3:1.
+    // Kept from when dark deprecated operations were faded; the neutral ring matches the grey badge.
     .opblock-deprecated {
       .opblock-summary-control,
       .model-box-control,
@@ -488,6 +488,11 @@ $opblock_colors: (
         }
       }
 
+      // Deprecation shows through the grey badge, struck-through path and warning, not a fade.
+      &.opblock-deprecated {
+        opacity: 1;
+      }
+
       .opblock-section-header {
         box-shadow: none;
 
@@ -542,7 +547,7 @@ $opblock_colors: (
       .parameter__type .prop-format,
       .parameter__in,
       .response-col_status,
-      .response-col_undocumented,
+      .response-undocumented,
       .response-col_links {
         color: $neutral-20;
       }
