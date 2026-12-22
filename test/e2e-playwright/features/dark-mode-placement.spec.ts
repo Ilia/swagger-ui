@@ -4,7 +4,7 @@
 import { test, expect, schemaLocators } from "../support/fixtures"
 import type { ElementHandle, Page } from "@playwright/test"
 
-type Placement = "html" | "body" | "wrapper" | "mount"
+type Placement = "html" | "body" | "wrapper" | "mount" | "self"
 
 // BaseLayout has no top bar, so no DarkModeToggle rewrites the class: the host page owns it.
 const url = (unified: boolean) =>
@@ -22,6 +22,7 @@ async function loadWithClassOn(
     let target: Element = mount
     if (where === "html") target = document.documentElement
     if (where === "body") target = document.body
+    if (where === "self") target = mount.querySelector(".swagger-ui")!
     if (where === "wrapper") {
       target = document.createElement("div")
       mount.before(target)
@@ -64,7 +65,7 @@ async function readStyles(page: Page, unified: boolean) {
 
 test.describe("Dark mode class placement", () => {
   for (const unified of [false, true]) {
-    for (const placement of ["body", "wrapper", "mount"] as const) {
+    for (const placement of ["body", "wrapper", "mount", "self"] as const) {
       test(`${placement} gives the same colours as <html> (unified JSON Schema ${unified ? "on" : "off"})`, async ({
         page,
       }) => {

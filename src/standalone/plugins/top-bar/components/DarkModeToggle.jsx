@@ -38,12 +38,16 @@ class DarkModeToggle extends Component {
 
   // The element Swagger UI is mounted in: the parent of the toggle's nearest `.swagger-ui`,
   // which is the layout's container. Never `<body>` or `<html>`: the class would outlive
-  // Swagger UI and turn the host page dark.
+  // Swagger UI and turn the host page dark. When that is the parent, the `.swagger-ui`
+  // itself; nothing when that is `<body>` or `<html>` too.
   getMountElement() {
-    const el = this.rootRef.current?.closest(".swagger-ui")?.parentElement
+    const ui = this.rootRef.current?.closest(".swagger-ui")
+    const el = ui?.parentElement
     if (!el) return el
-    const doc = el.ownerDocument
-    return el === doc.body || el === doc.documentElement ? null : el
+    const isRoot = (e) =>
+      e === e.ownerDocument.body || e === e.ownerDocument.documentElement
+    if (!isRoot(el)) return el
+    return isRoot(ui) ? null : ui
   }
 
   // `followsSystem` is true when the value comes from the OS and no choice was made.

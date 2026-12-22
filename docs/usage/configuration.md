@@ -266,6 +266,12 @@ Parameter name | Docker variable | Description
             standalone layout. The <code>dark-mode</code>
             class goes on the element Swagger UI is mounted in; the core
             never sets it on <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code>.
+            When Swagger UI is mounted in <code>&lt;body&gt;</code> or
+            <code>&lt;html&gt;</code>, the class goes on Swagger UI's own
+            outermost element instead. The page around Swagger UI keeps its
+            own colours; a host that wants <code>&lt;body&gt;</code> dark too
+            can add
+            <code>body:has(&gt; .swagger-ui.dark-mode) { background: #1c2022 }</code>.
             In the standalone layout the toggle sets it on the same element.
         </td>
     </tr>

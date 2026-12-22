@@ -1,0 +1,36 @@
+<!-- HTML for dev server -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swagger UI</title>
+  <link rel="stylesheet" type="text/css" href="/swagger-ui.css">
+</head>
+
+<body>
+  <script src="/swagger-ui-bundle.js" charset="UTF-8"> </script>
+  <script src="/swagger-ui-standalone-preset.js" charset="UTF-8"> </script>
+  <script>
+    window.onload = function () {
+      window["SwaggerUIBundle"] = window["swagger-ui-bundle"]
+      window["SwaggerUIStandalonePreset"] = window["swagger-ui-standalone-preset"]
+      // Mounted straight into <body>: no host element, no class on <html> or <body>.
+      const params = new URLSearchParams(location.search)
+      const mode = params.get("mode")
+      window.ui = SwaggerUIBundle({
+        url: "/documents/petstore-expanded.openapi.yaml",
+        domNode: document.body,
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIStandalonePreset
+        ],
+        layout: params.get("layout") || "StandaloneLayout",
+        ...(mode ? { theme: { defaultMode: mode } } : {})
+      })
+    }
+  </script>
+</body>
+
+</html>

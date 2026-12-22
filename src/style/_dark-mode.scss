@@ -98,9 +98,11 @@ $opblock_colors: (
 );
 
 // The class goes on the element Swagger UI is mounted in, so the host page keeps its own
-// colours. `html.dark-mode` still works for pages that set the class on <html> themselves.
-:is(.dark-mode, html.dark-mode) {
-  .swagger-ui {
+// colours. It may sit on any ancestor of `.swagger-ui`, or on `.swagger-ui` itself when Swagger UI
+// is mounted in <body> or <html>. `html.dark-mode *` keeps the specificity the old
+// `html.dark-mode .swagger-ui` had.
+.swagger-ui {
+  &:is(.dark-mode, .dark-mode *, html.dark-mode *) {
     color-scheme: dark;
     color: $neutral-20;
     background: $neutral-98;
