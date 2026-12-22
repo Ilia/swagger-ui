@@ -4,6 +4,9 @@
 import type { Page } from "@playwright/test"
 import { test, expect } from "../support/fixtures"
 
+const LIGHT = "Switch to light mode" // the name in dark mode
+const DARK = "Switch to dark mode" // the name in light mode
+
 type Win = {
   ui: {
     themeSelectors: { isDarkMode: () => boolean | undefined }
@@ -24,13 +27,13 @@ test.describe("A bare toggle in a custom top bar, with the two bundles", () => {
     const button = page.locator(".dark-mode-toggle button")
     const mount = page.locator("#swagger-ui")
     await expect(button).toBeVisible()
-    await expect(button).toHaveAttribute("aria-pressed", "false")
+    await expect(button).toHaveAttribute("aria-label", DARK)
     expect(errors).toEqual([])
 
     const agree = async (dark: boolean) => {
       if (dark) await expect(mount).toHaveClass(/dark-mode/)
       else await expect(mount).not.toHaveClass(/dark-mode/)
-      await expect(button).toHaveAttribute("aria-pressed", String(dark))
+      await expect(button).toHaveAttribute("aria-label", dark ? LIGHT : DARK)
       expect(await isDarkMode(page)).toBe(dark)
     }
 
