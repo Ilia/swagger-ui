@@ -1,0 +1,18 @@
+openapi: 3.0.4
+info:
+  title: Schema details
+  version: 1.0.0
+components:
+  schemas:
+    Item:
+      type: object
+      externalDocs:
+        description: More about items
+        url: https://example.com/items
+      x-object-extension: 1
+      properties:
+        id:
+          type: integer
+          x-primitive-extension: test
+        name:
+          type: string

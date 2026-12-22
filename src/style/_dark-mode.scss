@@ -697,6 +697,11 @@ $opblock_colors: (
       .property-row.required .star {
         color: $error-30;
       }
+
+      .external-docs td,
+      .extension td {
+        color: $neutral-40;
+      }
     }
 
     .model-box {
