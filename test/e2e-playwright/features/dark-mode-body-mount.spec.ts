@@ -81,4 +81,42 @@ test.describe("Dark mode with Swagger UI mounted in <body>", () => {
     expect(after.dark).toBe(0)
     expect(after.classes).toEqual(before)
   })
+
+  // The fixture sets no box-sizing, so a content-box span.model-box with
+  // width: 100% and padding overflows its row by the padding.
+  for (const mode of ["dark", "light"] as const) {
+    test(`Schemas rows stay inside their container (${mode})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: mode })
+      await page.goto("/pages/body-mount/")
+
+      const ui = page.locator("body > .swagger-ui")
+      if (mode === "dark") {
+        await expect(ui).toHaveClass(/dark-mode/)
+      } else {
+        await expect(ui).not.toHaveClass(/dark-mode/)
+      }
+      await expect(
+        page.locator("section.models .model-container").first()
+      ).toBeVisible()
+
+      const overflows = await page
+        .locator("section.models .model-container")
+        .evaluateAll((rows) =>
+          rows.map((row) => {
+            const box = row.querySelector(":scope > .model-box")
+            if (!box) return Infinity
+            const r = row.getBoundingClientRect()
+            const b = box.getBoundingClientRect()
+            return Math.max(b.right - r.right, r.left - b.left)
+          })
+        )
+
+      expect(overflows.length).toBeGreaterThan(0)
+      for (const overflow of overflows) {
+        expect(overflow, JSON.stringify(overflows)).toBeLessThanOrEqual(0.5)
+      }
+    })
+  }
 })
