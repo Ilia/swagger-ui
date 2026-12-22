@@ -5,11 +5,10 @@ import { test, expect } from "../support/fixtures"
 import type { Locator, Page } from "@playwright/test"
 
 const MIN_CONTRAST = 4.5
-// Light deprecated operations fade to 60% opacity (#67 owns that): 3.20 is
-// accepted under owner decision A, so the floor there is 3.0.
-const DEPRECATED_LIGHT_MIN = 3.0
-
 const LIGHT = { color: "rgb(129, 1, 240)", bg: "rgb(242, 242, 242)" }
+// Light deprecated operations fade to 60% opacity (#67 owns that). No purple
+// reaches 4.5:1 through that fade, so their code is a darker shade of it.
+const LIGHT_DEPRECATED = { ...LIGHT, color: "rgb(31, 0, 58)" }
 const DARK = { color: "rgb(182, 138, 225)", bg: "rgb(8, 10, 11)" }
 
 const operation = (deprecated = false) => ({
@@ -202,15 +201,15 @@ const schemaCodes = async (page: Page) => {
 
 // Contrast first, so a failing run lists every tint before the one-rule checks.
 const expectCode = (found: Record<string, Measured>, dark: boolean) => {
-  const expected = dark ? DARK : LIGHT
   for (const [name, m] of Object.entries(found)) {
-    const floor =
-      !dark && name.startsWith("deprecated")
-        ? DEPRECATED_LIGHT_MIN
-        : MIN_CONTRAST
-    expect.soft(m.ratio, name).toBeGreaterThanOrEqual(floor)
+    expect.soft(m.ratio, name).toBeGreaterThanOrEqual(MIN_CONTRAST)
   }
   for (const [name, m] of Object.entries(found)) {
+    const expected = dark
+      ? DARK
+      : name.startsWith("deprecated")
+        ? LIGHT_DEPRECATED
+        : LIGHT
     expect.soft(m.color, `${name} colour`).toBe(expected.color)
     expect.soft(m.background, `${name} background`).toBe(expected.bg)
     expect.soft(m.fontFamily, `${name} font`).toContain("monospace")
