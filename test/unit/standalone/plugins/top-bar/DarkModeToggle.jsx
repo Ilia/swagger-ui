@@ -7,6 +7,9 @@ import { Map } from "immutable"
 import DarkModeToggle from "standalone/plugins/top-bar/components/DarkModeToggle"
 import { themeState, SET_DARK_MODE } from "core/plugins/theme/theme-state"
 
+const LIGHT = "Switch to light mode" // the name in dark mode
+const DARK = "Switch to dark mode" // the name in light mode
+
 jest.mock("standalone/plugins/top-bar/assets/lightbulb.svg", () => () => (
   <div>LightBulb</div>
 ))
@@ -97,9 +100,9 @@ describe("DarkModeToggle Component", () => {
       wrapper.setProps({})
       expect(mountNode.classList.contains("dark-mode")).toBe(true)
       expect(wrapper.text()).toContain("LightBulb")
-      expect(
-        wrapper.find(".dark-mode-toggle button").prop("aria-pressed")
-      ).toBe(true)
+      expect(wrapper.find(".dark-mode-toggle button").prop("aria-label")).toBe(
+        LIGHT
+      )
 
       wrapper.find(".dark-mode-toggle button").simulate("click")
       wrapper.setProps({})
@@ -167,7 +170,6 @@ describe("DarkModeToggle Component", () => {
       expect(mountNode.classList.contains("dark-mode")).toBe(false)
       wrapper.setProps({})
       const button = wrapper.find(".dark-mode-toggle button")
-      expect(button.prop("aria-pressed")).toBe(false)
       expect(button.prop("aria-label")).toBe("Switch to dark mode")
       expect(button.prop("title")).toBe("Switch to dark mode")
     })
@@ -180,7 +182,6 @@ describe("DarkModeToggle Component", () => {
       expect(mountNode.classList.contains("dark-mode")).toBe(true)
       wrapper.setProps({})
       const button = wrapper.find(".dark-mode-toggle button")
-      expect(button.prop("aria-pressed")).toBe(true)
       expect(button.prop("aria-label")).toBe("Switch to light mode")
     })
 
@@ -265,8 +266,6 @@ describe("DarkModeToggle Component", () => {
   })
 
   describe("rendered without the theme props (custom top bar)", () => {
-    const pressed = () =>
-      wrapper.find(".dark-mode-toggle button").prop("aria-pressed")
     const label = () =>
       wrapper.find(".dark-mode-toggle button").prop("aria-label")
     const htmlIsDark = () =>
@@ -280,7 +279,6 @@ describe("DarkModeToggle Component", () => {
 
       expect(mountNode.classList.contains("dark-mode")).toBe(true)
       expect(htmlIsDark()).toBe(false)
-      expect(pressed()).toBe(true)
       expect(label()).toBe("Switch to light mode")
     })
 
@@ -291,7 +289,7 @@ describe("DarkModeToggle Component", () => {
       wrapper.update()
 
       expect(mountNode.classList.contains("dark-mode")).toBe(false)
-      expect(pressed()).toBe(false)
+      expect(label()).toBe(DARK)
 
       wrapper.find(".dark-mode-toggle button").simulate("click")
       expect(localStorage.getItem("swagger-ui-theme")).toBe("dark")
@@ -302,20 +300,17 @@ describe("DarkModeToggle Component", () => {
       mountToggle({})
 
       expect(mountNode.classList.contains("dark-mode")).toBe(false)
-      expect(pressed()).toBe(false)
       expect(label()).toBe("Switch to dark mode")
 
       wrapper.find(".dark-mode-toggle button").simulate("click")
       wrapper.update()
       expect(mountNode.classList.contains("dark-mode")).toBe(true)
-      expect(pressed()).toBe(true)
       expect(label()).toBe("Switch to light mode")
       expect(htmlIsDark()).toBe(false)
 
       wrapper.find(".dark-mode-toggle button").simulate("click")
       wrapper.update()
       expect(mountNode.classList.contains("dark-mode")).toBe(false)
-      expect(pressed()).toBe(false)
       expect(label()).toBe("Switch to dark mode")
       expect(htmlIsDark()).toBe(false)
     })
@@ -329,7 +324,7 @@ describe("DarkModeToggle Component", () => {
       const button = w.find(".dark-mode-toggle button")
       const text = dark ? "Switch to light mode" : "Switch to dark mode"
       expect(mount.classList.contains("dark-mode")).toBe(dark)
-      expect(button.prop("aria-pressed")).toBe(dark)
+      expect(button.prop("aria-pressed")).toBeUndefined()
       expect(button.prop("aria-label")).toBe(text)
       expect(button.prop("title")).toBe(text)
     }

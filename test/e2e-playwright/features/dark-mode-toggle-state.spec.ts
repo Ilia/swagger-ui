@@ -25,7 +25,6 @@ test.describe("The toggle shows the real mode", () => {
     await page.goto("/?theme.defaultMode=dark")
 
     const button = page.locator(".dark-mode-toggle button")
-    await expect(button).toHaveAttribute("aria-pressed", "true")
     await expect(button).toHaveAttribute("aria-label", LIGHT)
     await expect(button).toHaveAttribute("title", LIGHT)
     await expect(page.locator("#swagger-ui")).toHaveClass(/dark-mode/)
@@ -37,19 +36,17 @@ test.describe("The toggle shows the real mode", () => {
     await page.goto("/?theme.defaultMode=light")
 
     const button = page.locator(".dark-mode-toggle button")
-    await expect(button).toHaveAttribute("aria-pressed", "false")
+    await expect(button).toHaveAttribute("aria-label", DARK)
     await page.evaluate(() =>
       (window as unknown as Win).ui.themeActions.setDarkMode(true)
     )
 
-    await expect(button).toHaveAttribute("aria-pressed", "true")
     await expect(button).toHaveAttribute("aria-label", LIGHT)
     await expect(button).toHaveAttribute("title", LIGHT)
     await expect(page.locator("#swagger-ui")).toHaveClass(/dark-mode/)
     expect(await page.evaluate(SAVED)).toBeNull()
 
     await button.click()
-    await expect(button).toHaveAttribute("aria-pressed", "false")
     await expect(button).toHaveAttribute("aria-label", DARK)
     await expect(button).toHaveAttribute("title", DARK)
     await expect(page.locator("#swagger-ui")).not.toHaveClass(/dark-mode/)
@@ -74,7 +71,7 @@ test.describe("The toggle shows the real mode", () => {
       dark: boolean
     ) => {
       const label = dark ? LIGHT : DARK
-      await expect(button).toHaveAttribute("aria-pressed", String(dark))
+      await expect(button).not.toHaveAttribute("aria-pressed")
       await expect(button).toHaveAttribute("aria-label", label)
       await expect(button).toHaveAttribute("title", label)
       if (dark) await expect(mount).toHaveClass(/dark-mode/)

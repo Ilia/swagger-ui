@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test"
 import { test, expect } from "../support/fixtures"
 
 type Scheme = "light" | "dark"
-type Sample = { frame: number; dark: boolean; pressed: string | null }
+type Sample = { frame: number; dark: boolean; label: string | null }
 type Win = {
   __frame: number
   __samples: Sample[]
@@ -50,10 +50,10 @@ const startSampling = (page: Page) =>
       w.__samples.push({
         frame: w.__frame,
         dark: target.classList.contains("dark-mode"),
-        pressed:
+        label:
           document
             .querySelector(".dark-mode-toggle button")
-            ?.getAttribute("aria-pressed") ?? null,
+            ?.getAttribute("aria-label") ?? null,
       })
       requestAnimationFrame(tick)
     }
@@ -116,7 +116,7 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     await expect(page.locator("body")).not.toHaveClass(/dark-mode/)
   })
 
-  test("the standalone page follows: class, aria-pressed, label, title and icon, in the same frame", async ({
+  test("the standalone page follows: class, label, title and icon, in the same frame", async ({
     page,
   }) => {
     // the icons, as a page loaded in each mode shows them
@@ -135,7 +135,6 @@ test.describe("Dark mode follows the OS while the page is open", () => {
       const isDark = scheme === "dark"
       await flip(page, scheme)
       await dark(page, isDark)
-      await expect(button(page)).toHaveAttribute("aria-pressed", String(isDark))
       await expect(button(page)).toHaveAttribute(
         "aria-label",
         isDark ? LIGHT : DARK
@@ -148,7 +147,9 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     // UX2: one change per flip, never old, new, old
     expect(changes(samples)).toBe(4)
     // UX7: the class and the button never disagree in a painted frame
-    expect(samples.filter((s) => (s.pressed === "true") !== s.dark)).toEqual([])
+    expect(samples.filter((s) => s.label !== (s.dark ? LIGHT : DARK))).toEqual(
+      []
+    )
     // UX1: painted no later than the second frame after the event
     expect(events).toHaveLength(4)
     for (const event of events) {
@@ -175,7 +176,7 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     ])
 
     await dark(page, true)
-    await expect(button(page)).toHaveAttribute("aria-pressed", "true")
+    await expect(button(page)).toHaveAttribute("aria-label", LIGHT)
   })
 
   test("after one click the OS changes leave the click's mode", async ({
@@ -184,7 +185,7 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     await open(page, STANDALONE, "light")
     await button(page).click()
     await dark(page, true)
-    await expect(button(page)).toHaveAttribute("aria-pressed", "true")
+    await expect(button(page)).toHaveAttribute("aria-label", LIGHT)
     expect(await saved(page)).toBe("dark")
     await startSampling(page)
 
@@ -192,7 +193,6 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     await flip(page, "light")
     await flip(page, "dark")
     await dark(page, true)
-    await expect(button(page)).toHaveAttribute("aria-pressed", "true")
     await expect(button(page)).toHaveAttribute("aria-label", LIGHT)
     expect(changes((await sampled(page)).samples)).toBe(0)
   })
@@ -209,7 +209,7 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     await flip(page, "light")
     await flip(page, "dark")
     await dark(page, false)
-    await expect(button(page)).toHaveAttribute("aria-pressed", "false")
+    await expect(button(page)).toHaveAttribute("aria-label", DARK)
     expect(changes((await sampled(page)).samples)).toBe(0)
   })
 
@@ -238,7 +238,7 @@ test.describe("Dark mode follows the OS while the page is open", () => {
       const { samples } = await sampled(page)
       expect(changes(samples)).toBe(0)
       if (withToggle) {
-        expect(new Set(samples.map((s) => s.pressed)).size).toBe(1)
+        expect(new Set(samples.map((s) => s.label)).size).toBe(1)
       }
     })
   }
@@ -425,7 +425,8 @@ test.describe("Dark mode follows the OS while the page is open", () => {
       await button(page).focus()
       await page.keyboard.press(key)
       await dark(page, false)
-      await expect(button(page)).toHaveAttribute("aria-pressed", "false")
+      await expect(button(page)).toHaveAttribute("aria-label", DARK)
+      await expect(button(page)).toBeFocused()
       expect(await saved(page)).toBe("light")
 
       await flip(page, "light")
@@ -459,8 +460,8 @@ test.describe("Dark mode follows the OS while the page is open", () => {
     await flip(page, "light")
     await dark(page, choice === "dark")
     await expect(button(page)).toHaveAttribute(
-      "aria-pressed",
-      String(choice === "dark")
+      "aria-label",
+      choice === "dark" ? LIGHT : DARK
     )
   })
 

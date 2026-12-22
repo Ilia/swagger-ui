@@ -10,6 +10,9 @@ import ViewPlugin from "core/plugins/view"
 import ThemePlugin from "core/plugins/theme"
 import DarkModeToggle from "standalone/plugins/top-bar/components/DarkModeToggle"
 
+const LIGHT = "Switch to light mode" // the name in dark mode
+const DARK = "Switch to dark mode" // the name in light mode
+
 jest.mock("standalone/plugins/top-bar/assets/lightbulb.svg", () => () => (
   <div>LightBulb</div>
 ))
@@ -150,9 +153,9 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     localStorage.setItem("swagger-ui-theme", "light")
     await render(true, { defaultMode: "dark" })
     expect(isDark()).toBe(false)
-    expect(
-      mountNode.querySelector("button")!.getAttribute("aria-pressed")
-    ).toBe("false")
+    expect(mountNode.querySelector("button")!.getAttribute("aria-label")).toBe(
+      DARK
+    )
     await act(async () => root!.unmount())
     root = undefined
 
@@ -180,12 +183,12 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
           </React.Suspense>
         </React.StrictMode>
       )
-      const pressed = () =>
-        mountNode.querySelector("button")!.getAttribute("aria-pressed")
+      const label = () =>
+        mountNode.querySelector("button")!.getAttribute("aria-label")
       root = createRoot(mountNode)
       await act(async () => root!.render(tree()))
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(LIGHT)
 
       let resolve!: () => void
       pending = new Promise<void>((r) => (resolve = r))
@@ -200,13 +203,13 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
         await Promise.resolve()
       })
       expect(mountNode.querySelector("b")).toBeNull()
-      return pressed
+      return label
     }
 
     it("keeps the page and the button in step after a Suspense hide and reveal", async () => {
-      const pressed = await hideAndReveal()
+      const label = await hideAndReveal()
       expect(isDark()).toBe(true)
-      expect(pressed()).toBe("true")
+      expect(label()).toBe(LIGHT)
 
       await act(async () => root!.unmount())
       root = undefined
@@ -214,11 +217,11 @@ describe("theme plugin with the connected DarkModeToggle (standalone)", () => {
     })
 
     it("shows a theme state changed while hidden", async () => {
-      const pressed = await hideAndReveal((system) =>
+      const label = await hideAndReveal((system) =>
         system.getSystem().themeActions.setDarkMode(false)
       )
       expect(isDark()).toBe(false)
-      expect(pressed()).toBe("false")
+      expect(label()).toBe(DARK)
 
       await act(async () => root!.unmount())
       root = undefined
