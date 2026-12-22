@@ -576,11 +576,6 @@ $opblock_colors: (
         border-color: $neutral-20;
       }
 
-      .highlight-code pre.microlight {
-        background: $neutral-95 !important;
-        color: $neutral-10;
-      }
-
       .curl-command .btn {
         background: $curl-command-button !important;
         border-color: $neutral-95 !important;
@@ -592,9 +587,15 @@ $opblock_colors: (
         }
       }
 
-      pre.microlight {
+      // The idea theme is light on purpose, so it keeps its own background and text colours.
+      pre.microlight:not([data-syntax-theme="idea"]) {
         background: $neutral-95 !important;
         color: $neutral-10;
+      }
+
+      // A light block needs the light scrollbar and focus ring.
+      pre.microlight[data-syntax-theme="idea"] {
+        color-scheme: light;
       }
 
       .model-example {

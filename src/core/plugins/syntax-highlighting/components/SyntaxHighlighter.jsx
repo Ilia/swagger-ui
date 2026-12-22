@@ -21,6 +21,7 @@ const SyntaxHighlighter = ({
       language={language}
       className={className}
       style={style}
+      data-syntax-theme={Object.hasOwn(styles ?? {}, theme) ? theme : undefined}
     >
       {children}
     </ReactSyntaxHighlighter>
