@@ -10,6 +10,9 @@ import ViewPlugin from "core/plugins/view"
 import ThemePlugin from "core/plugins/theme"
 import DarkModeToggle from "standalone/plugins/top-bar/components/DarkModeToggle"
 
+const LIGHT = "Switch to light mode" // the name in dark mode
+const DARK = "Switch to dark mode" // the name in light mode
+
 jest.mock("standalone/plugins/top-bar/assets/lightbulb.svg", () => () => (
   <div>LightBulb</div>
 ))
@@ -75,6 +78,8 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
     })
   }
   const button = () => mountNode.querySelector("button") as HTMLButtonElement
+  const label = () => button().getAttribute("aria-label")
+  const nameFor = (dark: boolean) => (dark ? LIGHT : DARK)
   const isDark = () => mountNode.classList.contains("dark-mode")
 
   beforeAll(() => {
@@ -106,11 +111,11 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
 
       // the bare toggle ignores the setting and follows the OS, as on main
       expect(isDark()).toBe(osDark)
-      expect(button().getAttribute("aria-pressed")).toBe(String(isDark()))
+      expect(label()).toBe(nameFor(isDark()))
 
       await act(async () => button().click())
       expect(isDark()).toBe(!osDark)
-      expect(button().getAttribute("aria-pressed")).toBe(String(isDark()))
+      expect(label()).toBe(nameFor(isDark()))
     })
   }
 
@@ -147,7 +152,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
           for (let i = 0; i < clicks; i++)
             await act(async () => button().click())
           expect(isDark()).toBe(before)
-          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+          expect(label()).toBe(nameFor(before))
 
           let resolve!: () => void
           pending = new Promise<void>((r) => (resolve = r))
@@ -162,7 +167,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
           })
           expect(mountNode.querySelector("b")).toBeNull()
           expect(isDark()).toBe(before)
-          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+          expect(label()).toBe(nameFor(before))
 
           await act(async () => root!.unmount())
           root = undefined
@@ -231,7 +236,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
           })
           expect(mountNode.querySelector("b")).toBeNull()
           expect(host.classList.contains("dark-mode")).toBe(!osDark)
-          expect(button().getAttribute("aria-pressed")).toBe(String(!osDark))
+          expect(label()).toBe(nameFor(!osDark))
         })
       }
     }
@@ -300,10 +305,10 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
 
       await act(async () => themeActions.setDarkMode(false))
       expect(isDark()).toBe(false)
-      expect(button().getAttribute("aria-pressed")).toBe("false")
+      expect(label()).toBe(nameFor(false))
       await act(async () => themeActions.setDarkMode(true))
       expect(isDark()).toBe(true)
-      expect(button().getAttribute("aria-pressed")).toBe("true")
+      expect(label()).toBe(nameFor(true))
     })
 
     it("re-renders a memoized, non-container top bar's toggle", async () => {
@@ -331,10 +336,10 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
       const App = system.getSystem().getComponent("App", "root")
       root = createRoot(mountNode)
       await act(async () => root!.render(<App />))
-      expect(button().getAttribute("aria-pressed")).toBe("true")
+      expect(label()).toBe(nameFor(true))
       for (let i = 0; i < 2; i++) {
         await act(async () => button().click())
-        expect(button().getAttribute("aria-pressed")).toBe(String(isDark()))
+        expect(label()).toBe(nameFor(isDark()))
       }
     })
   })
@@ -357,7 +362,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
       expect(isDark()).toBe(false)
       await act(async () => button().click())
       expect(isDark()).toBe(true)
-      expect(button().getAttribute("aria-pressed")).toBe("true")
+      expect(label()).toBe(nameFor(true))
       expect(system.getSystem().themeSelectors.isDarkMode()).toBeUndefined()
     })
   })
@@ -476,7 +481,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
           for (let i = 0; i < clicks; i++)
             await act(async () => button().click())
           expect(isDark()).toBe(before)
-          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+          expect(label()).toBe(nameFor(before))
 
           let resolve!: () => void
           pending = new Promise<void>((r) => (resolve = r))
@@ -490,7 +495,7 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
           })
           expect(mountNode.querySelector("b")).toBeNull()
           expect(isDark()).toBe(before)
-          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+          expect(label()).toBe(nameFor(before))
 
           await act(async () => root!.unmount())
           root = undefined
