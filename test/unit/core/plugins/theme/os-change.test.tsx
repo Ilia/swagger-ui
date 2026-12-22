@@ -77,10 +77,18 @@ let variant: Variant
 // Called on every render of the App (plain, connected) or of the toggle (bare).
 let onRender: (() => void) | undefined
 
+// Set when a toggle attached its own OS listener (a toggle with no theme state).
+let toggleSubscribed = false
+
 class SpyToggle extends DarkModeToggle {
   render() {
     onRender?.()
     return super.render()
+  }
+
+  syncSystemListener() {
+    super.syncSystemListener()
+    if (this.mql) toggleSubscribed = true
   }
 }
 
@@ -166,6 +174,7 @@ describe("theme: following OS changes while mounted", () => {
     localStorage.clear()
     pending = undefined
     onRender = undefined
+    toggleSubscribed = false
   })
 
   afterEach(async () => {
@@ -404,7 +413,7 @@ describe("theme: following OS changes while mounted", () => {
   describe("the bare toggle (custom top bar)", () => {
     for (const [config, listeners] of [
       [{}, 1],
-      [{ defaultMode: "system" }, 2],
+      [{ defaultMode: "system" }, 1],
       [{ defaultMode: "dark" }, 1],
       [{ defaultMode: "light" }, 1],
     ] as Array<[{ defaultMode?: string }, number]>) {
@@ -480,6 +489,8 @@ describe("theme: following OS changes while mounted", () => {
         pending = new Promise<void>((r) => (resolve = r))
         await act(async () => root!.render(t))
         expect(mountNode.querySelector("b")).not.toBeNull()
+        // the App's listener stays through the hide; the toggle has none
+        expect(os.count()).toBe(1)
         await flip(true)
 
         pending = undefined
@@ -495,29 +506,32 @@ describe("theme: following OS changes while mounted", () => {
         expect(isDark()).toBe(false)
         expect(pressed()).toBe("false")
 
+        expect(toggleSubscribed).toBe(false)
+
         await act(async () => root!.unmount())
         root = undefined
         expect(os.count()).toBe(0)
       })
     }
 
-    it("removes its listeners on unmount, under StrictMode too", async () => {
+    it("removes its listener on unmount, under StrictMode too", async () => {
       await render("bare", { defaultMode: "system" }, false, { strict: true })
-      expect(os.count()).toBe(2)
+      expect(os.count()).toBe(1)
       await act(async () => root!.unmount())
       root = undefined
       expect(os.count()).toBe(0)
     })
 
-    // Owner answer Q1 A: the known limit, documented in src/standalone/SPEC.md.
-    it("under system, flips the page to the OS after a click, and back on the next store change", async () => {
+    // The #13 limit is gone: the toggle shares the theme state, so a click holds.
+    it("under system, keeps a click through OS changes and later store changes", async () => {
       await render("flat", { defaultMode: "system" }, false)
       await click()
       expect(isDark()).toBe(true)
+      expect(os.count()).toBe(0)
 
       await flip(true)
       await flip(false)
-      expect(isDark()).toBe(false)
+      expect(isDark()).toBe(true)
       expect(pressed()).toBe("true")
 
       await act(async () => system.getSystem().pingActions.ping())

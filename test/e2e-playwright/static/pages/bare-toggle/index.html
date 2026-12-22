@@ -1,0 +1,48 @@
+<!-- HTML for dev server -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swagger UI</title>
+  <link rel="stylesheet" type="text/css" href="/swagger-ui.css">
+</head>
+
+<body>
+
+  <div id="swagger-ui"></div>
+
+  <script src="/swagger-ui-bundle.js" charset="UTF-8"> </script>
+  <script src="/swagger-ui-standalone-preset.js" charset="UTF-8"> </script>
+  <script>
+    window.onload = function () {
+      window["SwaggerUIBundle"] = window["swagger-ui-bundle"]
+      window["SwaggerUIStandalonePreset"] = window["swagger-ui-standalone-preset"]
+      // A custom top bar that renders the bare toggle: a plain component, not a container.
+      window.ui = SwaggerUIBundle({
+        url: "/documents/petstore-expanded.openapi.yaml",
+        dom_id: "#swagger-ui",
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIStandalonePreset
+        ],
+        layout: "StandaloneLayout",
+        plugins: [
+          (system) => ({
+            components: {
+              Topbar: ({ getComponent }) =>
+                system.React.createElement(
+                  "div",
+                  null,
+                  system.React.createElement(getComponent("DarkModeToggle"))
+                )
+            }
+          })
+        ]
+      })
+    }
+  </script>
+</body>
+
+</html>
