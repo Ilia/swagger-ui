@@ -388,7 +388,7 @@ $opblock_colors: (
       }
     }
 
-    // After .info: .errors-wrapper h4 ties with .info h4 in specificity, so order decides.
+    // After .info: .errors-wrapper h4 and a tie with .info h4 and a in specificity, so order decides.
     .errors-wrapper {
       background: $neutral-85;
       border-color: $error-30;
@@ -402,6 +402,11 @@ $opblock_colors: (
       .btn.errors__clear-btn {
         color: $neutral-20;
         border-color: $neutral-20;
+      }
+
+      a {
+        color: $neutral-20;
+        text-decoration: underline;
       }
     }
 
