@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info:
+  title: Response headers in dark mode
+  version: 1.0.0
+paths:
+  /rate:
+    get:
+      operationId: getRate
+      responses:
+        "200":
+          description: ok
+          headers:
+            X-Rate:
+              description: rate
+              schema:
+                type: integer
+    post:
+      operationId: postRate
+      responses:
+        "200":
+          description: ok
+          headers:
+            X-Rate:
+              description: rate
+              schema:
+                type: integer
