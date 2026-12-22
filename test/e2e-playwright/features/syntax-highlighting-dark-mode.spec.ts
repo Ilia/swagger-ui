@@ -177,11 +177,7 @@ test.describe("Syntax highlighting: dark mode", () => {
 
   for (const theme of OTHER_THEMES) {
     test(`${theme} keeps the dark block`, async ({ page, swaggerUi }) => {
-      await open(page, theme)
-      await goDark(page)
-      await expandOperation(page, swaggerUi)
-      await execute(page, swaggerUi)
-      for (const selector of [EXAMPLES, CURL, RESPONSE_BODY]) {
+      const expectDark = async (selector: string) => {
         const blocks = await readBlocks(page, selector)
         expect(blocks.length, `${theme} ${selector} found`).toBeGreaterThan(0)
         for (const block of blocks) {
@@ -191,8 +187,21 @@ test.describe("Syntax highlighting: dark mode", () => {
           expect
             .soft(block.colorScheme, `${theme} ${selector} color-scheme`)
             .toBe("dark")
+          expect
+            .soft(block.borderRadius, `${theme} ${selector} border-radius`)
+            .toBe("4px")
         }
       }
+
+      await open(page, theme)
+      await goDark(page)
+      await expandOperation(page, swaggerUi)
+      // Before Try it out, which replaces the request example with an editor.
+      await expectDark(EXAMPLES)
+
+      await execute(page, swaggerUi)
+      await expectDark(CURL)
+      await expectDark(RESPONSE_BODY)
     })
   }
 
