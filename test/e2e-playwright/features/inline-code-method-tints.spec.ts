@@ -200,42 +200,41 @@ const schemaCodes = async (page: Page) => {
   return found
 }
 
+// Contrast first, so a failing run lists every tint before the one-rule checks.
+const expectCode = (found: Record<string, Measured>, dark: boolean) => {
+  const expected = dark ? DARK : LIGHT
+  for (const [name, m] of Object.entries(found)) {
+    const floor =
+      !dark && name.startsWith("deprecated")
+        ? DEPRECATED_LIGHT_MIN
+        : MIN_CONTRAST
+    expect.soft(m.ratio, name).toBeGreaterThanOrEqual(floor)
+  }
+  for (const [name, m] of Object.entries(found)) {
+    expect.soft(m.color, `${name} colour`).toBe(expected.color)
+    expect.soft(m.background, `${name} background`).toBe(expected.bg)
+    expect.soft(m.fontFamily, `${name} font`).toContain("monospace")
+    expect.soft(m.fontWeight, `${name} weight`).toBe("600")
+    expect.soft(m.color, `${name} vs paragraph`).not.toBe(m.parentColor)
+  }
+}
+
 for (const dark of [false, true]) {
   const mode = dark ? "dark" : "light"
-  const expected = dark ? DARK : LIGHT
-
   test.describe(`inline code, ${mode} mode`, () => {
     test("operations: readable, one colour and box", async ({ page }) => {
       await open(page, operationsDoc, dark)
       await expandAll(page)
       const found = await operationCodes(page)
 
-      for (const [name, m] of Object.entries(found)) {
-        const floor =
-          !dark && name.startsWith("deprecated")
-            ? DEPRECATED_LIGHT_MIN
-            : MIN_CONTRAST
-        expect(m.ratio, name).toBeGreaterThanOrEqual(floor)
-        expect(m.color, `${name} colour`).toBe(expected.color)
-        expect(m.background, `${name} background`).toBe(expected.bg)
-        expect(m.fontFamily, `${name} font`).toContain("monospace")
-        expect(m.fontWeight, `${name} weight`).toBe("600")
-        expect(m.color, `${name} vs paragraph`).not.toBe(m.parentColor)
-      }
+      expectCode(found, dark)
     })
 
     test("schemas: readable, one colour and box", async ({ page }) => {
       await open(page, schemasDoc, dark, "&defaultModelExpandDepth=5")
       const found = await schemaCodes(page)
 
-      for (const [name, m] of Object.entries(found)) {
-        expect(m.ratio, name).toBeGreaterThanOrEqual(MIN_CONTRAST)
-        expect(m.color, `${name} colour`).toBe(expected.color)
-        expect(m.background, `${name} background`).toBe(expected.bg)
-        expect(m.fontFamily, `${name} font`).toContain("monospace")
-        expect(m.fontWeight, `${name} weight`).toBe("600")
-        expect(m.color, `${name} vs paragraph`).not.toBe(m.parentColor)
-      }
+      expectCode(found, dark)
     })
   })
 }
