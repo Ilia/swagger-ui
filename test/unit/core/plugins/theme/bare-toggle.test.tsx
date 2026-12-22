@@ -366,4 +366,161 @@ describe("theme plugin with a bare DarkModeToggle (custom top bar)", () => {
       expect(system.getSystem().themeSelectors.isDarkMode()).toBeUndefined()
     })
   })
+
+  // A host that passes the preset in `plugins`: the top bar renders the imported
+  // class, so the wrapper that binds a bare toggle to the theme state does not apply.
+  describe("an own-state toggle inside an App (not wrapped)", () => {
+    const RawPlugin = () => ({
+      components: {
+        Topbar: () => <DarkModeToggle />,
+        App: ({ getComponent }: Props) => {
+          const Topbar = getComponent("Topbar")
+          return (
+            <div className="swagger-ui">
+              <Topbar />
+            </div>
+          )
+        },
+      },
+    })
+    const makeApp = (osDark: boolean, theme: { defaultMode?: string }) => {
+      setOsDark(osDark)
+      const system = new System({
+        plugins: [ViewPlugin, ThemePlugin, RawPlugin],
+      })
+      system.setConfigs({ theme })
+      return system.getSystem().getComponent("App", "root")
+    }
+
+    it("leaves no class behind after unmount, OS dark", async () => {
+      const App = makeApp(true, {})
+      root = createRoot(mountNode)
+      await act(async () => root!.render(<App />))
+      expect(isDark()).toBe(true)
+
+      await act(async () => root!.unmount())
+      root = undefined
+      expect(isDark()).toBe(false)
+    })
+
+    it("gives the host's own class back after unmount, OS light", async () => {
+      mountNode.classList.add("dark-mode")
+      const App = makeApp(false, {})
+      root = createRoot(mountNode)
+      await act(async () => root!.render(<App />))
+      expect(isDark()).toBe(false)
+
+      await act(async () => root!.unmount())
+      root = undefined
+      expect(isDark()).toBe(true)
+    })
+
+    for (const strict of [false, true]) {
+      it(`leaves no class behind the hide or the unmount${strict ? ", StrictMode" : ""}`, async () => {
+        const App = makeApp(true, {})
+        const tree = () => {
+          const suspense = (
+            <React.Suspense fallback={<b />}>
+              <App />
+              <Suspender />
+            </React.Suspense>
+          )
+          return strict ? (
+            <React.StrictMode>{suspense}</React.StrictMode>
+          ) : (
+            suspense
+          )
+        }
+        root = createRoot(mountNode)
+        await act(async () => root!.render(tree()))
+        expect(isDark()).toBe(true)
+
+        let resolve!: () => void
+        pending = new Promise<void>((r) => (resolve = r))
+        await act(async () => root!.render(tree()))
+        expect(mountNode.querySelector("b")).not.toBeNull()
+        expect(isDark()).toBe(false)
+
+        pending = undefined
+        await act(async () => {
+          resolve()
+          await Promise.resolve()
+        })
+        expect(isDark()).toBe(true)
+
+        await act(async () => root!.unmount())
+        root = undefined
+        expect(isDark()).toBe(false)
+      })
+    }
+
+    // [defaultMode, OS dark, clicks before the hide, shown before the hide]
+    for (const [mode, osDark, clicks, before] of [
+      ["dark", false, 0, false],
+      ["light", true, 0, true],
+      ["system", false, 1, true],
+    ] as Array<[string, boolean, number, boolean]>) {
+      for (const strict of [false, true]) {
+        it(`shows what it showed before the hide: mode ${mode}, OS ${osDark ? "dark" : "light"}, ${clicks} click${strict ? ", StrictMode" : ""}`, async () => {
+          const App = makeApp(osDark, { defaultMode: mode })
+          const tree = () => {
+            const suspense = (
+              <React.Suspense fallback={<b />}>
+                <App />
+                <Suspender />
+              </React.Suspense>
+            )
+            return strict ? (
+              <React.StrictMode>{suspense}</React.StrictMode>
+            ) : (
+              suspense
+            )
+          }
+          root = createRoot(mountNode)
+          await act(async () => root!.render(tree()))
+          for (let i = 0; i < clicks; i++)
+            await act(async () => button().click())
+          expect(isDark()).toBe(before)
+          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+
+          let resolve!: () => void
+          pending = new Promise<void>((r) => (resolve = r))
+          await act(async () => root!.render(tree()))
+          expect(mountNode.querySelector("b")).not.toBeNull()
+
+          pending = undefined
+          await act(async () => {
+            resolve()
+            await Promise.resolve()
+          })
+          expect(mountNode.querySelector("b")).toBeNull()
+          expect(isDark()).toBe(before)
+          expect(button().getAttribute("aria-pressed")).toBe(String(before))
+
+          await act(async () => root!.unmount())
+          root = undefined
+          expect(isDark()).toBe(false)
+        })
+      }
+    }
+  })
+
+  describe("a wrapped bare toggle inside an App", () => {
+    it("gives the host's own class back after unmount, OS light", async () => {
+      mountNode.classList.add("dark-mode")
+      setOsDark(false)
+      const system = new System({
+        plugins: [ViewPlugin, ThemePlugin, TestPlugin],
+      })
+      system.setConfigs({ theme: {} })
+      const App = system.getSystem().getComponent("App", "root")
+      root = createRoot(mountNode)
+      await act(async () => root!.render(<App />))
+      expect(isDark()).toBe(false)
+
+      await act(async () => root!.unmount())
+      root = undefined
+      expect(isDark()).toBe(true)
+    })
+  })
 })

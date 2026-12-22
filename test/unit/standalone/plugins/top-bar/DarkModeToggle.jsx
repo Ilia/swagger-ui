@@ -3,6 +3,7 @@
  */
 import React from "react"
 import { mount } from "enzyme"
+import { act } from "react-dom/test-utils"
 import { Map } from "immutable"
 import DarkModeToggle from "standalone/plugins/top-bar/components/DarkModeToggle"
 import { themeState, SET_DARK_MODE } from "core/plugins/theme/theme-state"
@@ -153,6 +154,49 @@ describe("DarkModeToggle Component", () => {
       wrapper.find(".dark-mode-toggle button").simulate("click")
       wrapper.setProps({})
       expectMode(true)
+    })
+
+    describe("when Swagger UI is mounted in <body>", () => {
+      let layout
+
+      afterEach(() => {
+        layout?.remove()
+        layout = undefined
+      })
+
+      for (const [name, makeProps] of [
+        ["with the theme props", () => createProps()],
+        ["without the theme props", () => ({})],
+      ]) {
+        it(`never writes on <body> or <html> ${name}`, () => {
+          setOsDark(true)
+          layout = document.createElement("section")
+          layout.className = "swagger-ui swagger-container"
+          document.body.appendChild(layout)
+          const expectNoClass = () => {
+            expect(document.body.classList.contains("dark-mode")).toBe(false)
+            expect(
+              document.documentElement.classList.contains("dark-mode")
+            ).toBe(false)
+          }
+
+          wrapper = mount(<DarkModeToggle {...makeProps()} />, {
+            attachTo: layout,
+          })
+          wrapper.setProps({})
+          expectNoClass()
+          wrapper.find(".dark-mode-toggle button").simulate("click")
+          wrapper.setProps({})
+          expectNoClass()
+          wrapper.find(".dark-mode-toggle button").simulate("click")
+          wrapper.setProps({})
+          expectNoClass()
+
+          expect(() => wrapper.unmount()).not.toThrow()
+          wrapper = undefined
+          expectNoClass()
+        })
+      }
     })
   })
 
@@ -313,6 +357,54 @@ describe("DarkModeToggle Component", () => {
       expect(mountNode.classList.contains("dark-mode")).toBe(false)
       expect(label()).toBe("Switch to dark mode")
       expect(htmlIsDark()).toBe(false)
+    })
+
+    it("leaves no class on the mount element after unmount", () => {
+      setOsDark(true)
+      mountToggle({})
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+
+      wrapper.unmount()
+      wrapper = undefined
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+    })
+
+    it("gives the host's own class back after unmount", () => {
+      setOsDark(false)
+      mountNode.classList.add("dark-mode")
+      mountToggle({})
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
+
+      wrapper.unmount()
+      wrapper = undefined
+
+      expect(mountNode.classList.contains("dark-mode")).toBe(true)
+    })
+
+    it("removes its OS listener when the mount element is gone, without dispatching", () => {
+      let handler
+      const removeEventListener = jest.fn()
+      Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        value: jest.fn().mockImplementation((query) => ({
+          matches: false,
+          media: query,
+          addEventListener: (_, h) => {
+            handler = h
+          },
+          removeEventListener,
+        })),
+      })
+      mountToggle({})
+      wrapper.update()
+      expect(handler).toBeDefined()
+
+      mountNode.remove()
+      act(() => handler({ matches: true }))
+
+      expect(removeEventListener).toHaveBeenCalledWith("change", handler)
+      expect(mountNode.classList.contains("dark-mode")).toBe(false)
     })
   })
 

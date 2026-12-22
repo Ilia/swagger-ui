@@ -551,4 +551,23 @@ describe("theme: following OS changes while mounted", () => {
       expect(label()).toBe(nameFor(true))
     })
   })
+
+  describe("after the mount element is removed without unmounting", () => {
+    for (const [v, config] of [
+      ["plain", { defaultMode: "system" }],
+      ["connected", {}],
+      ["bare", {}],
+    ] as Array<[Variant, { defaultMode?: string }]>) {
+      it(`leaves no listener and no change: ${v}`, async () => {
+        await render(v, config, false)
+        expect(os.count()).toBeGreaterThan(0)
+
+        mountNode.remove()
+        await flip(true)
+
+        expect(os.count()).toBe(0)
+        expect(selectors().isDarkMode()).toBe(false)
+      })
+    }
+  })
 })
