@@ -45,7 +45,8 @@ JSON Schema 5 renderer ([json-schema](../plugins/json-schema-2020-12/SPEC.md)).
   stores a mode that came from the OS and sets it, and every `setDarkMode` call, a choice, clears it. The
   wrapper sets it for `theme.defaultMode: "system"`. While it is set, the wrapper listens (its own effect,
   never the layout effect) to `prefers-color-scheme` changes and stores them with `setSystemDarkMode`; the
-  listener is removed on a choice and on unmount, a change that arrives after a choice is ignored, and a
+  listener is removed on a choice, on unmount, and on the first change after the mount element left the
+  document without an unmount, a change that arrives after a choice is ignored, and a
   change made before it attached or while hidden is caught up.
   The plugin also wraps `DarkModeToggle` and gives it the theme bindings (`themeSelectors`, `themeActions`)
   through an internal `ThemeContext` that the App wrapper provides; props passed by a container win. Outside
@@ -101,7 +102,7 @@ Tailwind output is isolated. These rules are enforced on the built CSS by
   come from static maps, never from string building.
 - **Dark mode.** The `dark:` variant (`src/style/tailwind.css`, `&:where(.dark-mode, .dark-mode *)`)
   targets `.dark-mode`. The core `theme` plugin and the standalone top bar's toggle set that class on the
-  element Swagger UI is mounted in (Theme, under Contracts, and [standalone](../../standalone/SPEC.md)); a
+  element Swagger UI is mounted in, unless that element is `<body>` or `<html>` (Theme, under Contracts, and [standalone](../../standalone/SPEC.md)); a
   host may set it on any ancestor of `.swagger-ui` itself, `<html>` included.
 - **Browser floor.** Tailwind v4 needs Safari 16.4, Chrome 111, and Firefox 128 for these
   utilities to apply. That is narrower than the SCSS targets (`.browserslistrc`).
