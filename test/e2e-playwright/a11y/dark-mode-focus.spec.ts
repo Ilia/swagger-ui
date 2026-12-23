@@ -429,6 +429,38 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
       expect(c).toBeGreaterThanOrEqual(200)
   })
 
+  test("light: after a keyboard restore next to Clear the ring is not cut by Clear's border", async ({
+    page,
+  }) => {
+    await open(page, "light")
+    await tryOut(get(page))
+    const first = get(page).locator(".btn.execute")
+    await focus(first)
+    await page.keyboard.press("Enter")
+    const execute = get(page).locator(".btn-group .btn.execute")
+    const clear = get(page).locator(".btn-group .btn-clear")
+    await expect(execute).toBeEnabled()
+    await expect(execute).toBeFocused()
+    await expect(execute).toHaveCSS("position", "relative")
+    await expect(execute).toHaveCSS("z-index", "1")
+    await expectOutline(page, execute, {
+      minContrast: 1,
+      coverage: 0.5,
+      inset: 1,
+    })
+
+    // moving focus moves nothing
+    const focused = await bounds(execute, clear)
+    await execute.evaluate((e: HTMLElement) => e.blur())
+    expect(await bounds(execute, clear)).toEqual(focused)
+    await focus(execute)
+    expect(await bounds(execute, clear)).toEqual(focused)
+
+    await page.keyboard.press("Tab")
+    await expect(clear).toBeFocused()
+    await expect(execute).toHaveCSS("z-index", "auto")
+  })
+
   test("a mouse press on Execute shows no ring", async ({ page }) => {
     await open(page, "dark")
     await tryOut(get(page))
@@ -481,7 +513,7 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
     const execute = get(page).locator(".btn.execute")
     await focus(execute)
     await expect(execute).toHaveCSS("outline-style", "auto")
-    await expect(execute).toHaveCSS("z-index", "auto")
+    await expect(execute).toHaveCSS("z-index", "1")
     await expect(execute).not.toHaveCSS("box-shadow", BAND)
     await expectOutline(page, execute, {
       minContrast: 1,
@@ -491,7 +523,7 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
 
     const inGroup = await executed(page)
     await expect(inGroup).toHaveCSS("outline-style", "auto")
-    await expect(inGroup).toHaveCSS("z-index", "auto")
+    await expect(inGroup).toHaveCSS("z-index", "1")
     await expect(inGroup).not.toHaveCSS("box-shadow", BAND)
   })
 

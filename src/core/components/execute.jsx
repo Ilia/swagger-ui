@@ -83,7 +83,33 @@ export default class Execute extends Component {
     }
   }
 
+  buttonRef = React.createRef()
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.disabled && !this.props.disabled && this.focusAfterExecute) {
+      this.focusAfterExecute = false
+      const button = this.buttonRef.current
+      const active = document.activeElement
+      // Disabling the button moves focus to <body>, so it is put back when the request ends.
+      if (button && (!active || active === document.body || active === button)) {
+        button.focus({ focusVisible: true })
+      }
+    }
+  }
+
+  onKeyDown = () => {
+    this.lastInput = "keyboard"
+  }
+
+  onPointerDown = () => {
+    this.lastInput = "pointer"
+  }
+
   onClick = () => {
+    // Not after a pointer: a mouse user did not ask for a ring. A click with no
+    // pointerdown before it counts as keyboard.
+    this.focusAfterExecute = this.lastInput !== "pointer"
+    this.lastInput = null
     let paramsResult = this.handleValidateParameters()
     let requestBodyResult = this.handleValidateRequestBody()
     let isPass = paramsResult && requestBodyResult
@@ -95,7 +121,15 @@ export default class Execute extends Component {
   render(){
     const { disabled } = this.props
     return (
-        <button className="btn execute opblock-control__btn" onClick={ this.onClick } disabled={disabled}>
+        <button
+          ref={this.buttonRef}
+          className="btn execute opblock-control__btn"
+          onKeyDown={this.onKeyDown}
+          // eslint-disable-next-line react/no-unknown-property -- a real React prop the rule does not know
+          onPointerDown={this.onPointerDown}
+          onClick={ this.onClick }
+          disabled={disabled}
+        >
           Execute
         </button>
     )

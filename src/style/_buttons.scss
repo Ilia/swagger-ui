@@ -62,6 +62,12 @@
     background-color: $btn-execute-background-color-alt;
     color: $btn-execute-font-color;
     border-color: $btn-execute-border-color;
+
+    // Keeps Clear's border off the focus ring when the two sit side by side.
+    &:focus-visible {
+      position: relative;
+      z-index: 1;
+    }
   }
 }
 
