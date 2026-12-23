@@ -127,6 +127,9 @@ describe("spec plugin - actions", function(){
       await executeFn(system)
 
       // Then
+      const { duration } = system.specActions.setResponse.mock.calls[0][2]
+      expect(typeof duration).toEqual("number")
+      expect(Number.isNaN(duration)).toBe(false)
       expect(system.fn.execute.mock.calls.length).toEqual(1)
       expect(Object.keys(system.fn.execute.mock.calls[0][0])).toContain("requestInterceptor")
       expect(system.fn.execute.mock.calls[0][0]).toEqual(expect.objectContaining({
@@ -141,6 +144,61 @@ describe("spec plugin - actions", function(){
       expect(configs.requestInterceptor.mock.calls.length).toEqual(1)
       expect(system.specActions.setMutatedRequest.mock.calls.length).toEqual(1)
       expect(system.specActions.setRequest.mock.calls.length).toEqual(1)
+    })
+
+    const throwingSystem = (fn) => ({
+      fn,
+      specActions: {
+        setMutatedRequest: jest.fn(),
+        setRequest: jest.fn(),
+        setResponse: jest.fn()
+      },
+      specSelectors: {
+        spec: () => fromJS({}),
+        parameterValues: () => fromJS({}),
+        contentTypeValues: () => fromJS({}),
+        url: () => fromJS({}),
+        isOAS3: () => false
+      },
+      getConfigs: () => ({})
+    })
+    const run = (system) =>
+      executeRequest({
+        pathName: "/one",
+        method: "GET",
+        operation: fromJS({operationId: "getOne"})
+      })(system)
+
+    it("should end in setResponse when fn.buildRequest throws", async () => {
+      const err = new Error("Operation getOne not found")
+      const system = throwingSystem({
+        buildRequest: jest.fn(() => { throw err }),
+        execute: jest.fn()
+      })
+
+      await run(system)
+
+      expect(system.fn.execute).not.toHaveBeenCalled()
+      expect(system.specActions.setResponse).toHaveBeenCalledTimes(1)
+      expect(system.specActions.setResponse).toHaveBeenCalledWith(
+        "/one", "GET", { error: true, err }
+      )
+    })
+
+    it("should end in setResponse when fn.execute throws synchronously", async () => {
+      const err = new Error("boom")
+      const system = throwingSystem({
+        buildRequest: jest.fn(),
+        execute: jest.fn(() => { throw err })
+      })
+
+      await run(system)
+
+      expect(system.specActions.setRequest).toHaveBeenCalledTimes(1)
+      expect(system.specActions.setResponse).toHaveBeenCalledTimes(1)
+      expect(system.specActions.setResponse).toHaveBeenCalledWith(
+        "/one", "GET", { error: true, err }
+      )
     })
   })
 
