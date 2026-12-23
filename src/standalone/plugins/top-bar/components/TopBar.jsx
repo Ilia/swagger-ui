@@ -14,6 +14,29 @@ class TopBar extends React.Component {
     super(props, context)
     this.state = { url: props.specSelectors.url(), selectedIndex: 0 }
     this.specUrl = this.state.url
+    this.lastInput = null
+    this.focusAfterLoad = null
+    this.wasLoading = false
+  }
+
+  componentDidUpdate() {
+    // Loading disables the controls, which moves focus to <body>: put it back once loading ends.
+    // Waiting for the end matters, because the update before `download` re-renders with loading false.
+    const loading = this.props.specSelectors.loadingStatus() === "loading"
+    if (this.wasLoading && !loading && this.focusAfterLoad) {
+      const el = this.focusAfterLoad
+      this.focusAfterLoad = null
+      const { activeElement } = document
+      if (el.isConnected && (activeElement === null || activeElement === document.body || activeElement === el)) {
+        el.focus({ focusVisible: true })
+      }
+    }
+    this.wasLoading = loading
+  }
+
+  // Not after a pointer: a mouse user did not ask for a ring. A reader that sends no pointer event counts as keyboard.
+  rememberFocus() {
+    this.focusAfterLoad = this.lastInput !== "pointer" ? document.activeElement : null
   }
 
   UNSAFE_componentWillReceiveProps(nextProps) {
@@ -50,12 +73,14 @@ class TopBar extends React.Component {
 
   onUrlSelect =(e)=> {
     let url = e.target.value || e.target.href
+    this.rememberFocus()
     this.loadSpec(url)
     this.setSelectedUrl(url)
     e.preventDefault()
   }
 
   downloadUrl = (e) => {
+    this.rememberFocus()
     this.loadSpec(this.state.url)
     e.preventDefault()
   }
@@ -163,7 +188,13 @@ class TopBar extends React.Component {
     }
 
     return (
-      <header className="topbar" role="banner">
+      <header
+        className="topbar"
+        role="banner"
+        onKeyDownCapture={() => { this.lastInput = "keyboard" }}
+        // eslint-disable-next-line react/no-unknown-property -- a real React prop the rule does not know
+        onPointerDownCapture={() => { this.lastInput = "pointer" }}
+      >
         <div className="wrapper">
           <div className="topbar-wrapper">
             <Link>

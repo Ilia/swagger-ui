@@ -21,7 +21,9 @@ The preset contains:
 
 - **top-bar**: the URL input and the `urls` picker. It honours `urls.primaryName`, including from
   the query string, keeps the selection in the URL via `history.replaceState`, and loads the
-  chosen definition through `specActions.updateUrl`/`download`. It also hosts the dark-mode
+  chosen definition through `specActions.updateUrl`/`download`. After a definition finishes
+  loading, successfully or not, focus returns to the control that started it, unless the last input
+  in the top bar was a pointer or the user has moved focus elsewhere. It also hosts the dark-mode
   toggle.
 - **stadalone-layout** (directory name misspelled; import paths depend on it):
   `StandaloneLayout`, which wraps the core `BaseLayout` with skip-to-operations, the top bar,
