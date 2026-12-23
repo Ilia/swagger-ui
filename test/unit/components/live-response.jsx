@@ -98,4 +98,37 @@ describe("<LiveResponse/>", function(){
         .toEqual("<div><h5>Response headers</h5><pre class=\"microlight\"><span class=\"headerline\"> content-type: application/xml </span></pre></div>")
     })
   })
+
+  it("shows an error without a stored request", function() {
+    const Markdown = () => null
+    const components = { Markdown, responseBody: ResponseBody, curl: Curl }
+    const props = {
+      response: fromJSOrdered({
+        error: true,
+        name: "OperationNotFoundError",
+        message: "Operation getOne not found",
+        headers: {}
+      }),
+      specSelectors: {
+        mutatedRequestFor: () => null,
+        requestFor: () => null
+      },
+      path: "/one",
+      method: "get",
+      getComponent: (c) => components[c],
+      displayRequestDuration: true,
+      getConfigs: () => ({ showMutatedRequest: false })
+    }
+
+    let wrapper
+    expect(() => {
+      wrapper = shallow(<LiveResponse {...props} />)
+    }).not.toThrow()
+
+    expect(wrapper.find(Curl).length).toEqual(0)
+    expect(wrapper.find(".request-url").length).toEqual(0)
+    expect(wrapper.find(Markdown).props().source).toEqual(
+      "OperationNotFoundError: Operation getOne not found"
+    )
+  })
 })

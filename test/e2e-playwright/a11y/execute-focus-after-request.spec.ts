@@ -133,6 +133,7 @@ test.describe("Execute focus after a request", () => {
     const release = await hold(page, GLOB)
     await execute.click()
     await expect(execute).toBeDisabled()
+    await expect(execute).not.toBeFocused()
     release()
     await expect(execute).toBeEnabled()
     await expect(execute).not.toBeFocused()
@@ -159,6 +160,15 @@ test.describe("Execute focus after a request", () => {
     await execute.hover()
     await expect(execute).toHaveCSS("outline-style", "solid")
     await expect(execute).toHaveCSS("box-shadow", BAND)
+  })
+
+  test("hover keeps the ring in light mode", async ({ page, swaggerUi }) => {
+    const execute = await open(page, swaggerUi, "light")
+    const release = await press(page, execute, "Space")
+    release()
+    await restored(execute)
+    await execute.hover()
+    await expect(execute).toHaveCSS("outline-style", "auto")
   })
 
   test("switching theme during the request: light to dark", async ({

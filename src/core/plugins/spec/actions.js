@@ -477,26 +477,33 @@ export const executeRequest = (req) =>
       }
     }
 
-    let parsedRequest = Object.assign({}, req)
-    parsedRequest = fn.buildRequest(parsedRequest)
-
-    specActions.setRequest(req.pathName, req.method, parsedRequest)
-
-    let requestInterceptorWrapper = async (r) => {
-      let mutatedRequest = await requestInterceptor.apply(this, [r])
-      let parsedMutatedRequest = Object.assign({}, mutatedRequest)
-      specActions.setMutatedRequest(req.pathName, req.method, parsedMutatedRequest)
-      return mutatedRequest
-    }
-
-    req.requestInterceptor = requestInterceptorWrapper
-    req.responseInterceptor = responseInterceptor
-
     // track duration of request
     const startTime = Date.now()
 
+    // A synchronous throw (e.g. an operation not resolved yet) must still end in setResponse.
+    let promise
+    try {
+      let parsedRequest = Object.assign({}, req)
+      parsedRequest = fn.buildRequest(parsedRequest)
 
-    return fn.execute(req)
+      specActions.setRequest(req.pathName, req.method, parsedRequest)
+
+      let requestInterceptorWrapper = async (r) => {
+        let mutatedRequest = await requestInterceptor.apply(this, [r])
+        let parsedMutatedRequest = Object.assign({}, mutatedRequest)
+        specActions.setMutatedRequest(req.pathName, req.method, parsedMutatedRequest)
+        return mutatedRequest
+      }
+
+      req.requestInterceptor = requestInterceptorWrapper
+      req.responseInterceptor = responseInterceptor
+
+      promise = fn.execute(req)
+    } catch (err) {
+      promise = Promise.reject(err)
+    }
+
+    return promise
       .then( res => {
         res.duration = Date.now() - startTime
         specActions.setResponse(req.pathName, req.method, res)

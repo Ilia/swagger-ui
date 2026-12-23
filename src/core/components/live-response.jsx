@@ -52,7 +52,7 @@ export default class LiveResponse extends React.Component {
 
     const curlRequest = showMutatedRequest ? specSelectors.mutatedRequestFor(path, method) : specSelectors.requestFor(path, method)
     const status = response.get("status")
-    const url = curlRequest.get("url")
+    const url = curlRequest && curlRequest.get("url")
     const headers = response.get("headers").toJS()
     const notDocumented = response.get("notDocumented")
     const isError = response.get("error")
@@ -73,9 +73,9 @@ export default class LiveResponse extends React.Component {
 
     return (
       <div>
-        { curlRequest && requestSnippetsEnabled 
+        { curlRequest && (requestSnippetsEnabled
           ? <RequestSnippets request={ curlRequest }/>
-          : <Curl request={ curlRequest } />
+          : <Curl request={ curlRequest } />)
         }
         { url && <div>
             <div className="request-url">

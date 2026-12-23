@@ -40,6 +40,7 @@ describe("<Execute/>", () => {
   }
 
   // jsdom keeps focus on a disabled button; a browser drops it to <body>
+  // blur() comes first: jsdom ignores it once the button is disabled
   const run = (button: HTMLButtonElement) => {
     button.blur()
     wrapper.setProps({ disabled: true })
@@ -75,6 +76,16 @@ describe("<Execute/>", () => {
 
   it("counts a click with no key or pointer event as keyboard", () => {
     const button = setup()
+    wrapper.find("button").simulate("click")
+    run(button)
+    wrapper.setProps({ disabled: false })
+    expect(document.activeElement).toBe(button)
+  })
+
+  it("counts a key press after a pointer press as keyboard", () => {
+    const button = setup()
+    wrapper.find("button").simulate("pointerDown")
+    wrapper.find("button").simulate("keyDown")
     wrapper.find("button").simulate("click")
     run(button)
     wrapper.setProps({ disabled: false })
