@@ -63,10 +63,15 @@
     color: $btn-execute-font-color;
     border-color: $btn-execute-border-color;
 
-    // Keeps Clear's border off the focus ring when the two sit side by side.
+    // Two tones, as in dark mode: the white band reaches 3:1 against Execute's
+    // blue and the black outline against the operation background. The z-index
+    // keeps Clear's border off the band when the two sit side by side.
     &:focus-visible {
       position: relative;
       z-index: 1;
+      outline: 2px solid $black;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px $white;
     }
   }
 }

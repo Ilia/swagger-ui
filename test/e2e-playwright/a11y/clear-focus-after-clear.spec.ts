@@ -7,6 +7,8 @@ import type { Page } from "@playwright/test"
 const OP = "#operations-default-get_400_any"
 const RING = "rgb(240, 241, 241)"
 const BAND = "rgb(8, 10, 11) 0px 0px 0px 2px"
+const LIGHT_RING = "rgb(0, 0, 0)"
+const LIGHT_BAND = "rgb(255, 255, 255) 0px 0px 0px 2px"
 
 test.describe("Focus after Clear", () => {
   let hits = 0
@@ -68,8 +70,11 @@ test.describe("Focus after Clear", () => {
     await expect(
       page.locator(OP).getByRole("button", { name: "Execute" })
     ).toBeFocused()
-    await expect(execute).toHaveCSS("outline-style", "auto")
-    await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    await expect(execute).toHaveCSS("outline-style", "solid")
+    await expect(execute).toHaveCSS("outline-color", LIGHT_RING)
+    await expect(execute).toHaveCSS("outline-width", "2px")
+    await expect(execute).toHaveCSS("outline-offset", "2px")
+    await expect(execute).toHaveCSS("box-shadow", LIGHT_BAND)
     expect(await page.evaluate(() => window.scrollY)).toBe(before)
     expect(hits).toBe(1)
   })
