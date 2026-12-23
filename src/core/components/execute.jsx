@@ -125,7 +125,7 @@ export default class Execute extends Component {
           ref={this.buttonRef}
           className="btn execute opblock-control__btn"
           onKeyDown={this.onKeyDown}
-          // eslint-disable-next-line react/no-unknown-property -- a real React prop the rule does not know
+          // eslint-disable-next-line react/no-unknown-property -- a real React 16.4+ prop; .eslintrc.js sets react.version 15.0
           onPointerDown={this.onPointerDown}
           onClick={ this.onClick }
           disabled={disabled}
