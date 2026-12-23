@@ -51,7 +51,7 @@ $color-put: #fca130 !default;
 $color-delete: #f93e3e !default;
 $color-head: #9012fe !default;
 $color-patch: #50e3c2 !default;
-$color-disabled: #ebebeb !default;
+$color-disabled: $gray-600 !default;
 $color-options: #0d5aa7 !default;
 $color-query: #9d408a !default; // OAS 3.2 QUERY method
 $color-custom-method: #86751f !default; // OAS 3.2 additionalOperations custom methods
@@ -74,8 +74,11 @@ $btn-authorize-font-color: $color-post !default;
 $btn-authorize-svg-fill-color: $color-post !default;
 
 $btn-cancel-background-color: transparent !default;
-$btn-cancel-border-color: $color-warning !default;
-$btn-cancel-font-color: $color-warning !default;
+$btn-cancel-border-color: color.adjust(
+  $color-warning,
+  $lightness: -28%
+) !default;
+$btn-cancel-font-color: color.adjust($color-warning, $lightness: -28%) !default;
 
 $btn-execute-background-color: transparent !default;
 $btn-execute-border-color: $color-info !default;

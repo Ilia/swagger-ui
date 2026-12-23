@@ -6,9 +6,6 @@ import type { Locator, Page } from "@playwright/test"
 
 const MIN_CONTRAST = 4.5
 const LIGHT = { color: "rgb(129, 1, 240)", bg: "rgb(242, 242, 242)" }
-// Light deprecated operations fade to 60% opacity (#67 owns that). No purple
-// reaches 4.5:1 through that fade, so their code is a darker shade of it.
-const LIGHT_DEPRECATED = { ...LIGHT, color: "rgb(31, 0, 58)" }
 const DARK = { color: "rgb(182, 138, 225)", bg: "rgb(8, 10, 11)" }
 
 const operation = (deprecated = false) => ({
@@ -205,11 +202,7 @@ const expectCode = (found: Record<string, Measured>, dark: boolean) => {
     expect.soft(m.ratio, name).toBeGreaterThanOrEqual(MIN_CONTRAST)
   }
   for (const [name, m] of Object.entries(found)) {
-    const expected = dark
-      ? DARK
-      : name.startsWith("deprecated")
-        ? LIGHT_DEPRECATED
-        : LIGHT
+    const expected = dark ? DARK : LIGHT
     expect.soft(m.color, `${name} colour`).toBe(expected.color)
     expect.soft(m.background, `${name} background`).toBe(expected.bg)
     expect.soft(m.fontFamily, `${name} font`).toContain("monospace")
