@@ -194,7 +194,7 @@ test.describe("deprecated operation, dark mode", () => {
     ).toBeGreaterThanOrEqual(3)
   })
 
-  test("theme switch: light keeps the fade, dark loses it without a reload", async ({
+  test("theme switch: no fade in either mode, badge follows the theme without a reload", async ({
     page,
   }) => {
     await open(page)
@@ -203,10 +203,10 @@ test.describe("deprecated operation, dark mode", () => {
     const html = page.locator("html")
 
     await html.evaluate((e) => e.classList.remove("dark-mode"))
-    await expect(old).toHaveCSS("opacity", "0.6")
+    await expect(old).toHaveCSS("opacity", "1")
     await expect(old.locator(".opblock-summary-method")).toHaveCSS(
       "background-color",
-      "rgb(235, 235, 235)"
+      "rgb(96, 96, 96)"
     )
 
     await html.evaluate((e) => e.classList.add("dark-mode"))

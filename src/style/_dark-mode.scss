@@ -500,11 +500,6 @@ $opblock_colors: (
         }
       }
 
-      // Deprecation shows through the grey badge, struck-through path and warning, not a fade.
-      &.opblock-deprecated {
-        opacity: 1;
-      }
-
       .opblock-section-header {
         box-shadow: none;
 
@@ -610,6 +605,11 @@ $opblock_colors: (
       .btn.btn-clear {
         color: $neutral-20;
         border-color: $neutral-20;
+      }
+
+      .btn.cancel {
+        color: $error-20;
+        border-color: $error-20;
       }
 
       .curl-command .btn {
