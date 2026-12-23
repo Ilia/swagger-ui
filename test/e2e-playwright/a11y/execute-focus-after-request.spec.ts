@@ -8,6 +8,8 @@ const OP = "#operations-default-get_400_any"
 const GLOB = "**/400-any"
 const RING = "rgb(240, 241, 241)"
 const BAND = "rgb(8, 10, 11) 0px 0px 0px 2px"
+const LIGHT_RING = "rgb(0, 0, 0)"
+const LIGHT_BAND = "rgb(255, 255, 255) 0px 0px 0px 2px"
 
 const releases: Array<() => void> = []
 // Holds the response to GET /400-any until the returned function is called.
@@ -78,6 +80,7 @@ test.describe("Execute focus after a request", () => {
     const execute = await open(page, swaggerUi)
     const release = await press(page, execute)
     await expect(execute).toHaveCSS("opacity", "0.3")
+    await expect(execute).toHaveCSS("outline-style", "none")
     release()
     await restored(execute)
     const inGroup = page.locator(`${OP} .btn-group .btn.execute`)
@@ -108,13 +111,20 @@ test.describe("Execute focus after a request", () => {
     await expect(execute).toHaveCSS("z-index", "1")
   })
 
-  test("light ring is the browser ring", async ({ page, swaggerUi }) => {
+  test("light restored ring matches a Tab focus", async ({
+    page,
+    swaggerUi,
+  }) => {
     const execute = await open(page, swaggerUi)
     const release = await press(page, execute)
     release()
     await restored(execute)
-    await expect(execute).toHaveCSS("outline-style", "auto")
-    await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    await expect(execute).toHaveCSS("outline-style", "solid")
+    await expect(execute).toHaveCSS("outline-color", LIGHT_RING)
+    await expect(execute).toHaveCSS("outline-width", "2px")
+    await expect(execute).toHaveCSS("outline-offset", "2px")
+    await expect(execute).toHaveCSS("box-shadow", LIGHT_BAND)
+    await expect(execute).toHaveCSS("z-index", "1")
   })
 
   test("an aborted request restores focus", async ({ page, swaggerUi }) => {
@@ -168,7 +178,8 @@ test.describe("Execute focus after a request", () => {
     release()
     await restored(execute)
     await execute.hover()
-    await expect(execute).toHaveCSS("outline-style", "auto")
+    await expect(execute).toHaveCSS("outline-style", "solid")
+    await expect(execute).toHaveCSS("box-shadow", LIGHT_BAND)
   })
 
   test("switching theme during the request: light to dark", async ({
@@ -198,8 +209,9 @@ test.describe("Execute focus after a request", () => {
     await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(0)
     release()
     await restored(execute)
-    await expect(execute).toHaveCSS("outline-style", "auto")
-    await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    await expect(execute).toHaveCSS("outline-style", "solid")
+    await expect(execute).toHaveCSS("outline-color", LIGHT_RING)
+    await expect(execute).toHaveCSS("box-shadow", LIGHT_BAND)
   })
 
   test("Shift+Tab from a restored Execute goes where it goes from a Tab focus", async ({
@@ -234,8 +246,15 @@ test.describe("Execute focus after a request", () => {
     await restored(execute)
     await expect(page.locator(`${OP} .btn-group .btn-clear`)).toBeVisible()
     const box = (await execute.boundingBox())!
-    expect(box.x - 2).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width + 2).toBeLessThanOrEqual(320)
+    expect(box.x - 4).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width + 4).toBeLessThanOrEqual(320)
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth
+      )
+    ).toBe(true)
   })
 
   test("scrolled away during the request, focus brings Execute into view", async ({

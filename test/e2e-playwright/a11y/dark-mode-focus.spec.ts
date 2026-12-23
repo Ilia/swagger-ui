@@ -306,6 +306,10 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
   const GROUP_COVERAGE = 0.8
   const BAND = "rgb(8, 10, 11) 0px 0px 0px 2px"
   const RING = "rgb(240, 241, 241)"
+  const LIGHT_BAND = "rgb(255, 255, 255) 0px 0px 0px 2px"
+  const LIGHT_RING = "rgb(0, 0, 0)"
+  const GLOW = "rgba(0, 0, 0, 0.3) 0px 0px 5px 0px"
+  const BASE_SHADOW = "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
   const open = async (page: Page, scheme: "dark" | "light", width = 1280) => {
     await page.setViewportSize({ width, height: 1000 })
     await page.route(
@@ -443,11 +447,9 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
     await expect(execute).toBeFocused()
     await expect(execute).toHaveCSS("position", "relative")
     await expect(execute).toHaveCSS("z-index", "1")
-    await expectOutline(page, execute, {
-      minContrast: 1,
-      coverage: 0.5,
-      inset: 1,
-    })
+    await expect(execute).toHaveCSS("outline-color", LIGHT_RING)
+    await expect(execute).toHaveCSS("box-shadow", LIGHT_BAND)
+    await expectOutline(page, execute, { bandCoverage: 0.9 })
 
     // moving focus moves nothing
     const focused = await bounds(execute, clear)
@@ -459,23 +461,32 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
     await page.keyboard.press("Tab")
     await expect(clear).toBeFocused()
     await expect(execute).toHaveCSS("z-index", "auto")
+    await expect(clear).toHaveCSS("outline-style", "auto")
+    await expect(clear).toHaveCSS("box-shadow", BASE_SHADOW)
   })
 
-  test("a mouse press on Execute shows no ring", async ({ page }) => {
-    await open(page, "dark")
-    await tryOut(get(page))
-    const execute = get(page).locator(".btn.execute")
-    const box = (await execute.boundingBox())!
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await expect(execute).toBeFocused()
-    await expect(execute).toHaveCSS("outline-style", "none")
-    await expect(execute).not.toHaveCSS("box-shadow", BAND)
-    // off the button before release, so nothing is executed
-    await page.mouse.move(box.x - 20, box.y - 20)
-    await page.mouse.up()
-    await expect(get(page).locator(".btn-group")).toHaveCount(0)
-  })
+  for (const scheme of ["dark", "light"] as const) {
+    test(`${scheme}: a mouse press on Execute shows no ring`, async ({
+      page,
+    }) => {
+      await open(page, scheme)
+      await tryOut(get(page))
+      const execute = get(page).locator(".btn.execute")
+      const box = (await execute.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await expect(execute).toBeFocused()
+      await expect(execute).toHaveCSS("outline-style", "none")
+      await expect(execute).not.toHaveCSS(
+        "box-shadow",
+        scheme === "dark" ? BAND : LIGHT_BAND
+      )
+      // off the button before release, so nothing is executed
+      await page.mouse.move(box.x - 20, box.y - 20)
+      await page.mouse.up()
+      await expect(get(page).locator(".btn-group")).toHaveCount(0)
+    })
+  }
 
   test("Tab and Shift+Tab turn the ring on and off", async ({ page }) => {
     await open(page, "dark")
@@ -491,40 +502,62 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
     await expect(execute).toHaveCSS("outline-style", "none")
   })
 
-  test("hovering keeps the glow unfocused and the two tones focused", async ({
+  for (const scheme of ["dark", "light"] as const) {
+    test(`${scheme}: hovering keeps the glow unfocused and the two tones focused`, async ({
+      page,
+    }) => {
+      await open(page, scheme)
+      await tryOut(get(page))
+      const execute = get(page).locator(".btn.execute")
+      await execute.hover()
+      await expect(execute).toHaveCSS("box-shadow", GLOW)
+      await expect(execute).toHaveCSS("cursor", "pointer")
+      await focus(execute)
+      await expect(execute).toHaveCSS(
+        "box-shadow",
+        scheme === "dark" ? BAND : LIGHT_BAND
+      )
+      await expect(execute).toHaveCSS(
+        "outline-color",
+        scheme === "dark" ? RING : LIGHT_RING
+      )
+      await expect(execute).toHaveCSS("cursor", "pointer")
+    })
+  }
+
+  const expectLightRing = async (execute: Locator) => {
+    await expect(execute).toHaveCSS("outline-style", "solid")
+    await expect(execute).toHaveCSS("outline-width", "2px")
+    await expect(execute).toHaveCSS("outline-color", LIGHT_RING)
+    await expect(execute).toHaveCSS("outline-offset", "2px")
+    await expect(execute).toHaveCSS("box-shadow", LIGHT_BAND)
+    await expect(execute).toHaveCSS("position", "relative")
+    await expect(execute).toHaveCSS("z-index", "1")
+  }
+
+  test("in light mode Execute shows a dark ring and a white gap on every method", async ({
     page,
   }) => {
-    await open(page, "dark")
-    await tryOut(get(page))
-    const execute = get(page).locator(".btn.execute")
-    await execute.hover()
-    await expect(execute).toHaveCSS(
-      "box-shadow",
-      "rgba(0, 0, 0, 0.3) 0px 0px 5px 0px"
-    )
-    await focus(execute)
-    await expect(execute).toHaveCSS("box-shadow", BAND)
-    await expect(execute).toHaveCSS("outline-color", RING)
-  })
-
-  test("in light mode Execute keeps the browser ring", async ({ page }) => {
     await open(page, "light")
-    await tryOut(get(page))
-    const execute = get(page).locator(".btn.execute")
-    await focus(execute)
-    await expect(execute).toHaveCSS("outline-style", "auto")
-    await expect(execute).toHaveCSS("z-index", "1")
-    await expect(execute).not.toHaveCSS("box-shadow", BAND)
-    await expectOutline(page, execute, {
-      minContrast: 1,
-      coverage: 0.5,
-      inset: 1,
-    })
+    const ops = page.locator(".opblock")
+    await expect(ops).toHaveCount(methods.length + 2)
+    for (let i = 0; i < methods.length + 2; i++) {
+      await tryOut(ops.nth(i))
+      const execute = ops.nth(i).locator(".btn.execute")
+      await focus(execute)
+      await expectLightRing(execute)
+      await expect(execute).toHaveAccessibleName("Execute")
+      await expectOutline(page, execute, { bandCoverage: 0.9 })
+    }
 
     const inGroup = await executed(page)
-    await expect(inGroup).toHaveCSS("outline-style", "auto")
-    await expect(inGroup).toHaveCSS("z-index", "1")
-    await expect(inGroup).not.toHaveCSS("box-shadow", BAND)
+    await expectLightRing(inGroup)
+    for (const c of await pixelAt(page, inGroup))
+      expect(c).toBeGreaterThanOrEqual(240)
+    await expectOutline(page, inGroup, { bandCoverage: 0.9 })
+    await inGroup.evaluate((e: HTMLElement) => e.blur())
+    for (const c of await pixelAt(page, inGroup))
+      expect(c).toBeLessThanOrEqual(150)
   })
 
   test("switching the theme while Execute is focused swaps the ring", async ({
@@ -536,6 +569,15 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
     await focus(execute)
     await expect(execute).toHaveCSS("outline-color", RING)
     await expect(execute).toHaveCSS("box-shadow", BAND)
+    const first = (await execute.boundingBox())!
+    // theme changes swap colours only: same ring shape, same box
+    const sameShape = async () => {
+      await expect(execute).toBeFocused()
+      await expect(execute).toHaveCSS("outline-width", "2px")
+      await expect(execute).toHaveCSS("outline-offset", "2px")
+      const box = (await execute.boundingBox())!
+      expect([box.width, box.height]).toEqual([first.width, first.height])
+    }
     const setDarkMode = (dark: boolean) =>
       page.evaluate(
         (d) =>
@@ -552,42 +594,66 @@ test.describe("Dark mode keyboard focus on every method colour", () => {
     await expect(execute).not.toHaveCSS("outline-style", "none")
     await expect(execute).not.toHaveCSS("outline-color", RING)
     await expect(execute).not.toHaveCSS("box-shadow", BAND)
+    await expect(execute).toHaveCSS("outline-color", LIGHT_RING)
+    await expect(execute).toHaveCSS("box-shadow", LIGHT_BAND)
+    await sameShape()
     await setDarkMode(true)
     await expect(page.locator("#swagger-ui.dark-mode")).toHaveCount(1)
     await expect(execute).toHaveCSS("outline-color", RING)
     await expect(execute).toHaveCSS("box-shadow", BAND)
+    await sameShape()
   })
 
-  test("forced colours: Execute still shows a ring", async ({ page }) => {
-    await open(page, "dark")
-    await tryOut(get(page))
-    await page.emulateMedia({ forcedColors: "active" })
-    await expectOutline(page, get(page).locator(".btn.execute"), {
-      minContrast: 1,
-      bandCoverage: 0.9,
-    })
-  })
-
-  test("375px wide: the ring is not clipped and nothing scrolls", async ({
-    page,
-  }) => {
-    await open(page, "dark", 375)
-    await tryOut(get(page))
-    const scrollWidth = () =>
-      page.evaluate(() => document.documentElement.scrollWidth)
-    for (const group of [false, true]) {
-      const execute = group
-        ? await executed(page)
-        : get(page).locator(".btn.execute")
-      await execute.evaluate((e: HTMLElement) => e.blur())
-      const blurred = await scrollWidth()
+  for (const scheme of ["dark", "light"] as const) {
+    test(`${scheme}: forced colours: Execute still shows a ring`, async ({
+      page,
+    }) => {
+      await open(page, scheme)
+      await tryOut(get(page))
+      await page.emulateMedia({ forcedColors: "active" })
+      const execute = get(page).locator(".btn.execute")
       await focus(execute)
-      expect(await scrollWidth()).toBe(blurred)
+      await expect(execute).toHaveCSS("outline-style", "solid")
+      await expect(execute).toHaveCSS("outline-width", "2px")
       await expectOutline(page, execute, {
-        bandCoverage: group ? GROUP_COVERAGE : 0.9,
+        minContrast: 1,
+        bandCoverage: 0.9,
       })
-    }
-  })
+    })
+
+    test(`${scheme}: printing leaves an unfocused Execute as it was`, async ({
+      page,
+    }) => {
+      await open(page, scheme)
+      await tryOut(get(page))
+      await page.emulateMedia({ media: "print" })
+      const execute = get(page).locator(".btn.execute")
+      await expect(execute).not.toBeFocused()
+      await expect(execute).toHaveCSS("outline-style", "none")
+      await expect(execute).toHaveCSS("box-shadow", BASE_SHADOW)
+    })
+
+    test(`${scheme}: 375px wide: the ring is not clipped and nothing scrolls`, async ({
+      page,
+    }) => {
+      await open(page, scheme, 375)
+      await tryOut(get(page))
+      const scrollWidth = () =>
+        page.evaluate(() => document.documentElement.scrollWidth)
+      for (const group of [false, true]) {
+        const execute = group
+          ? await executed(page)
+          : get(page).locator(".btn.execute")
+        await execute.evaluate((e: HTMLElement) => e.blur())
+        const blurred = await scrollWidth()
+        await focus(execute)
+        expect(await scrollWidth()).toBe(blurred)
+        await expectOutline(page, execute, {
+          bandCoverage: group && scheme === "dark" ? GROUP_COVERAGE : 0.9,
+        })
+      }
+    })
+  }
 })
 
 const LINK = "rgb(81, 168, 255)"
