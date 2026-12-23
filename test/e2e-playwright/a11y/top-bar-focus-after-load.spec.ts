@@ -42,6 +42,8 @@ const loadHeld = async (
   const release = await hold(page, glob, status)
   await start()
   await expect(control).toBeDisabled()
+  // focus has left the control; ending the load earlier would let a test pass with no restore
+  await expect(control).not.toBeFocused()
   release()
 }
 
@@ -116,16 +118,17 @@ test.describe("Focus returns to the top bar control after a load", () => {
         await expectRing(select(page))
       })
     }
-
-    test(`URL box, Enter, ${scheme}`, async ({ page }) => {
-      await openUrlBox(page, scheme)
-
-      await loadOneFromUrlBox(page)
-
-      await expect(box(page)).toBeFocused()
-      await expectRing(box(page))
-    })
   }
+
+  // light only: "URL box ring in dark mode" below covers dark
+  test("URL box, Enter", async ({ page }) => {
+    await openUrlBox(page)
+
+    await loadOneFromUrlBox(page)
+
+    await expect(box(page)).toBeFocused()
+    await expectRing(box(page))
+  })
 
   test("Explore, keyboard", async ({ page }) => {
     await openUrlBox(page)
