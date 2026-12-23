@@ -10,7 +10,7 @@ import Markdown from "core/components/providers/markdown"
 // A request that could not be built has no stored request, and its error
 // message can carry text from the definition (an operation id or path).
 describe("LiveResponse error message sanitization", function () {
-  const html = (message) => {
+  const html = (message: string) => {
     const components = { Markdown }
     const props = {
       response: fromJSOrdered({
@@ -25,7 +25,7 @@ describe("LiveResponse error message sanitization", function () {
       },
       path: "/one",
       method: "get",
-      getComponent: (c) => components[c],
+      getComponent: (c: string) => components[c as keyof typeof components],
       displayRequestDuration: true,
       getConfigs: () => ({ showMutatedRequest: false }),
     }
